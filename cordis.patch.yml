@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-session-graph
+      name: dsh-session-graph
+      config: {}

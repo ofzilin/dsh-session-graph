@@ -1,0 +1,46 @@
+{
+  "name": "dsh-session-graph",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DSH Session Graph — 把学习页里 fork 出来的会话画成一棵 Q/A 图谱。",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/*.js",
+    "cordis.patch.yml",
+    "README.md",
+    "docs/"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/host.mjs && node test/click.mjs"
+  },
+  "devDependencies": {
+    "@xyflow/react": "^12.8.6",
+    "esbuild": "^0.25.0",
+    "jsdom": "^29.1.1"
+  }
+}

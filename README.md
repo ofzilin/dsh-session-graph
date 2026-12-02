@@ -1,0 +1,98 @@
+# dsh-session-graph
+
+把「图谱」里的会话画成一张 Q/A 图谱：一轮提问/回答是一张卡片，从某轮回答分叉出去的子会话在图上是横向展开的一支。
+
+## 它是什么
+
+- 一个 DSH 插件（Host + Client 两半），在侧栏挂一个「会话图谱」入口，点开后是中央面板。
+- 面板里按**工作区 → 图谱**分组列出图谱；一个图谱 = 一张图。
+- 每张卡片对应「一轮问答」（`turn/start` 到 `turn/end`），卡片上能看到问题、回答摘要、这一轮属于哪些会话。
+- 分叉出来的会话与父会话共享前半段历史，图上前缀自动合并，只在新问题处分出新枝。
+
+## 功能
+
+| 能力 | 说明 |
+| --- | --- |
+| 图谱管理 | 新建（选工作区 + 起名，自动创建根会话）、删除（两步确认） |
+| 图谱浏览 | React Flow 动态渲染，直线连线，滚轮/拖动平移，滚轮缩放 |
+| 打开会话 | 卡片「打开」→ 回到原生会话页看这一路的完整对话 |
+| 分叉 | 卡片「分叉」→ 从这一轮回答处复制前缀建子会话，自动改名并跳转 |
+| 颜色 | 一个会话一套配色（浅色底 + 同色连线），共享前缀保持根会话颜色 |
+| 孤儿 | 会话被删/归档后，靠上次缓存保留分支形状，卡片与连线变虚线 |
+
+## 安装
+
+```text
+plugin_manager install_bundle target="link:<本仓库路径>\dsh-session-graph"
+```
+
+（`plugin_manager` 是 DSH 的插件管理工具，不是 shell 命令。）
+
+装完**重启 DSH**，侧栏会出现「会话图谱」。卸载用 `remove_bundle dsh-session-graph`。
+
+## 使用流程
+
+1. 侧栏「会话图谱」→ 顶栏「新建图谱」→ 选工作区、起名。
+   会立刻创建一个根会话并跳到原生会话页。
+2. 在会话里正常提问、回答。
+3. 回到图谱点「刷新」，第一轮 Q/A 出现在图上。
+4. 想在某轮另起一条思路：点那张卡片的「分叉」。
+   子会话继承到该轮结束为止的全部历史，标题变成 `原标题 · 分支 1`，并自动跳过去。
+5. 在子会话里继续提问；回图谱刷新，新分支从父卡片横向长出来。
+
+## 数据放在哪
+
+| 路径 | 内容 |
+| --- | --- |
+| `<工作区>/.dsh-session-graph/pages.json` | 图谱档案（页名、绑定的会话、分叉来源） |
+| `<工作区>/.dsh-session-graph/graphs/<pageId>.json` | 最近一次成功构建的图谱，仅用于补孤儿 |
+| DSH 自己的会话日志 | 本插件只读，不写 |
+
+删除工作区注册不会删这两个文件；把同一路径重新加回工作区，图谱会原样回来。
+
+## 删除语义
+
+- 删除图谱只移除 `pages.json` 里的这一页和它的图谱缓存。
+- **会话不删**：根会话、各分支仍在 DSH 侧栏里，只是不再出现在这张图上。
+- 想彻底清理，请在原生侧栏里删除对应的会话（删除后图谱会把它们画成孤儿）。
+
+## 已知限制
+
+- 点「打开」只能打开会话，不能滚动定位到具体那一轮（DSH 的 `openSession` 只接受 sessionId）。
+- 分叉只能从「回答」卡片发起；问题卡片不分叉。
+- 图谱是按需构建的：回到页面后需要点「刷新」，没有实时推送。
+- 一个图谱一张图，不跨页、不跨工作区合并。
+- 孤儿只能补到「上一次成功构建」为止；先删会话再刷新会丢形状。
+- 改标题只在分叉时自动做一次；已有会话改名目前没有 UI（Host 侧 `rename` 接口已留好）。
+
+## 开发
+
+```bash
+npm install
+npm run build     # client/index.jsx → client.js（esbuild，产物已提交）
+npm test          # host 冒烟 + jsdom 点击冒烟
+```
+
+- `client.js` 是构建产物，仓库里有提交，这样 `link:` 安装后不用构建就能用。
+- 改 `client/` 后必须 `npm run build`；改 `index.js` / `lib/` 直接生效（重启 DSH）。
+- 测试不依赖 DSH：`test/host.mjs` 用桩 ctx 跑完 boot/create/page/fork/delete，`test/click.mjs` 在 jsdom 里渲染面板并点按钮。
+
+目录结构：
+
+```
+index.js            Host：HTTP API、会话读取、分叉、改名
+lib/store.js        图谱档案与图谱缓存（原子写 + 串行化）
+lib/graph.js        事件日志 → 图谱（合并前缀、泳道、颜色、孤儿）
+client/index.jsx    Client：面板 UI + React Flow
+build.mjs           esbuild 打包成 ModuleLoader 形态
+test/*.mjs          冒烟测试
+```
+
+## 故障排查
+
+| 现象 | 处理 |
+| --- | --- |
+| 侧栏没有入口 | Settings → Plugins 看 `dsh-session-graph` 是否 enabled；改过 `client/` 却没 build 会继续用旧产物 |
+| 分叉报 `AggregateError: Publication lifecycle cleanup failed` | 来自第三方 `dsh-ops` 的 publication 清理（agent 已被回收却仍注册工具）。本机已在 `dsh-ops/lib/publication/reentry.js` 加了「失活 ctx 直接跳过」的保护；若升级 `dsh-ops` 后复发，需要重新打这个补丁 |
+| 其他 Host 异常 | 原始错误（含内层 `AggregateError`）会写到 `~/.dsh/dsh-session-graph-last-error.json` |
+| 图谱空白 | 先确认会话有 `user/message` + `assistant/message`；只有 system 消息的会话不会形成节点 |
