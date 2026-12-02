@@ -73,6 +73,8 @@ npm run build     # client/index.jsx → client.js（esbuild，产物已提交�
 npm test          # host 冒烟 + jsdom 点击冒烟
 ```
 
+> 仓库使用 SHA-256 对象格式（GitHub 建库时选定），需要 Git ≥ 2.29；更老的 Git 在 push/clone 时会报 `the receiving end does not support this repository's hash algorithm`。
+
 - `client.js` 是构建产物，仓库里有提交，这样 `link:` 安装后不用构建就能用。
 - 改 `client/` 后必须 `npm run build`；改 `index.js` / `lib/` 直接生效（重启 DSH）。
 - 测试不依赖 DSH：`test/host.mjs` 用桩 ctx 跑完 boot/create/page/fork/delete，`test/click.mjs` 在 jsdom 里渲染面板并点按钮。
