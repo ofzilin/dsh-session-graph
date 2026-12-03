@@ -145,7 +145,7 @@ function Marked({ text, query }) {
 
 /** 一张 Q/A 卡片：共享前缀合并后的节点，带「主/分支」入口与分叉按钮。 */
 function TurnNode({ data }) {
-  const { node, query = '', dim, hit, hitIndex, hitTotal, open, onOpen, onOpenSession, onFork, onOpenDetail, onCloseDetail } = data
+  const { node, labels, query = '', dim, hit, hitIndex, hitTotal, open, onOpen, onOpenSession, onFork, onOpenDetail, onCloseDetail } = data
   const owner = node.liveSessionIds[0]
   const cls = `vlg-node${node.orphan ? ' vlg-node--orphan' : ''}${dim ? ' vlg-node--dim' : ''}${hit ? ' vlg-node--hit' : ''}`
   // 卡片里的控件不该冒泡到卡片（点卡片 = 开详情），也不该触发画布拖拽。
@@ -178,9 +178,9 @@ function TurnNode({ data }) {
       </div>
       {node.liveSessionIds.length > 1 ? (
         <div className="vlg-node__sessions">
-          {node.liveSessionIds.map((sessionId, index) => (
-            <button key={sessionId} type="button" className="vlg-chip vlg-chip--session nodrag nopan" title={sessionId} onPointerDown={(event) => event.stopPropagation()} onClick={press(() => onOpenSession(node, sessionId))}>
-              {index === 0 ? '主' : `分支${index - 1}`}
+          {node.liveSessionIds.map((sessionId) => (
+            <button key={sessionId} type="button" className="vlg-chip vlg-chip--session nodrag nopan" title={labels?.get(sessionId)?.full ?? sessionId} onPointerDown={(event) => event.stopPropagation()} onClick={press(() => onOpenSession(node, sessionId))}>
+              {labels?.get(sessionId)?.short ?? '分支'}
             </button>
           ))}
         </div>
@@ -413,6 +413,21 @@ export function App({ ctx }) {
 
   const liveSessions = useMemo(() => (graph?.sessions ?? []).filter((entry) => entry.missing !== true), [graph])
 
+  // 会话标签：编号和 host 的分叉命名同源（整页第 N 个 fork = 分支 N），读得到真标题就优先显示。
+  const sessionLabels = useMemo(() => {
+    const labels = new Map()
+    let forks = 0
+    for (const entry of graph?.sessions ?? []) {
+      if (entry.kind === 'fork') forks += 1
+      // 分叉会话的标题自带「· 分支 N」，编号优先跟标题走（清理过失效会话也不会错位）。
+      const suffix = typeof entry.title === 'string' ? /· 分支 (\d+)$/.exec(entry.title) : null
+      const short = entry.kind !== 'fork' ? '主' : `分支 ${suffix === null ? forks : suffix[1]}`
+      const full = typeof entry.title === 'string' && entry.title !== '' ? entry.title : entry.kind === 'fork' ? short : '主会话'
+      labels.set(entry.sessionId, { short, full })
+    }
+    return labels
+  }, [graph])
+
   useEffect(() => setHitIndex(0), [query, sessionFilter]) // 换条件时回到第一个命中
 
   // 当前命中居中（不改变缩放，避免整图缩得太小）。
@@ -449,6 +464,7 @@ export function App({ ctx }) {
         style: { pointerEvents: 'all' }, // 不可选不可拖时 React Flow 会写死 pointer-events:none，改回来
         data: {
           node,
+          labels: sessionLabels,
           onOpen: openNode,
           onOpenSession: openNode,
           onFork,
@@ -462,7 +478,7 @@ export function App({ ctx }) {
           dim: dimIds.has(node.id),
         },
       })),
-    [detail, graph, hitIds, hitOrder, dimIds, onFork, openNode, query],
+    [detail, graph, hitIds, hitOrder, dimIds, onFork, openNode, query, sessionLabels],
   )
 
   const flowEdges = useMemo(
@@ -532,18 +548,21 @@ export function App({ ctx }) {
         {liveSessions.length > 1 ? (
           <div className="vlg-sessions" style={{ width: '100%' }}>
             <span className="vlg-sessions__label">会话筛选</span>
-            {liveSessions.map((session, index) => (
-              <button
-                key={session.sessionId}
-                type="button"
-                className="vlg-chip vlg-chip--session"
-                data-on={sessionFilter === session.sessionId ? 'true' : 'false'}
-                title={session.sessionId}
-                onClick={() => setSessionFilter(sessionFilter === session.sessionId ? null : session.sessionId)}
-              >
-                {index === 0 ? '主会话' : `分支 ${index}`}
-              </button>
-            ))}
+            {liveSessions.map((session) => {
+              const label = sessionLabels.get(session.sessionId)
+              return (
+                <button
+                  key={session.sessionId}
+                  type="button"
+                  className="vlg-chip vlg-chip--session"
+                  data-on={sessionFilter === session.sessionId ? 'true' : 'false'}
+                  title={`${label?.full ?? session.sessionId}（${session.sessionId}）`}
+                  onClick={() => setSessionFilter(sessionFilter === session.sessionId ? null : session.sessionId)}
+                >
+                  {label?.full ?? '分支'}
+                </button>
+              )
+            })}
             {sessionFilter !== null ? <Btn onClick={() => setSessionFilter(null)}>看全部</Btn> : null}
           </div>
         ) : null}

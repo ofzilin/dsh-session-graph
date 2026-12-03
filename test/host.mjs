@@ -26,6 +26,9 @@ const logs = new Map([
 ])
 
 let handler = null
+// 真实部署里 rename 会改标题，这里也照做：readTitle 才能读到分叉后的名字。
+const titles = new Map()
+
 const ctx = {
   effect(fn) {
     fn()
@@ -44,8 +47,8 @@ const ctx = {
       if (events === undefined) throw new Error('session not found')
       return { events }
     },
-    async readTitle() {
-      return { title: '根会话' }
+    async readTitle(sessionId) {
+      return { title: titles.get(sessionId) ?? '根会话' }
     },
   },
   sessionController: {
@@ -57,6 +60,7 @@ const ctx = {
     },
     renamed: [],
     async rename(request) {
+      titles.set(request.sessionId, request.title)
       this.renamed.push(request)
       return { title: request.title }
     },
@@ -110,6 +114,8 @@ const pageId = created.body.value.page.id
 const page = await call('page', { workspacePath: ws, pageId })
 const ids = page.body.value.graph.nodes.map((node) => `${seqOf(node.id)}:${node.sessionIds.join('+')}`)
 if (!page.body.ok || ids.join(',') !== 't1:sess-root,t5:sess-root') throw new Error(`page 不对：${JSON.stringify(ids)}`)
+const labels = page.body.value.graph.sessions.map((entry) => entry.label)
+if (labels.join(',') !== '主会话') throw new Error(`会话标签不对：${JSON.stringify(labels)}`)
 
 const forked = await call('fork', { workspacePath: ws, pageId, sessionId: 'sess-root', atSeq: 5 })
 if (!forked.body.ok || forked.body.value.sessionId !== 'sess-fork') throw new Error(`fork 失败：${JSON.stringify(forked)}`)
@@ -121,6 +127,11 @@ const mergedIds = merged.body.value.graph.nodes.map((node) => `${seqOf(node.id)}
 // 分叉会话固定占父会话右边第一列，它的整段对话都在这一列。
 if (mergedIds.join(',') !== 't1:0:sess-root+sess-fork,t5:0:sess-root+sess-fork,t9:1:sess-fork') {
   throw new Error(`合并后的图不对：${JSON.stringify(mergedIds)}`)
+}
+// 卡片/顶栏 chip 的编号和分叉标题同源：分叉标题「… · 分支 1」↔ session.label「分支 1」。
+const mergedLabels = merged.body.value.graph.sessions.map((entry) => `${entry.label}:${entry.title}:${entry.fromSessionId ?? '-'}`)
+if (mergedLabels.join(',') !== '主会话:根会话:-,分支 1:根会话 · 分支 1:sess-root') {
+  throw new Error(`分叉标签不对：${JSON.stringify(mergedLabels)}`)
 }
 
 const colors = new Map(merged.body.value.graph.nodes.map((node) => [seqOf(node.id), node.color]))

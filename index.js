@@ -114,18 +114,21 @@ function findPage(doc, pageId) {
   return page
 }
 
-/** 给分叉出来的会话起名「原标题 · 分支 N」；同一父会话第 n 次分叉 = 分支 n+1。 */
-async function forkTitle(ctx, page, parentSessionId) {
-  const index = (page.sessions ?? []).filter((entry) => entry.fromSessionId === parentSessionId).length
-  let base = ''
+/** 会话标题；读不到就是空串——标题只用来展示，不该让整页失败。 */
+async function sessionTitle(ctx, sessionId) {
   try {
-    const snapshot = await ctx.sessionQuery.readTitle(parentSessionId)
-    if (typeof snapshot?.title === 'string') base = snapshot.title.trim()
+    const snapshot = await ctx.sessionQuery.readTitle(sessionId)
+    return typeof snapshot?.title === 'string' ? snapshot.title.trim() : ''
   } catch {
-    base = ''
+    return ''
   }
+}
+
+/** 给分叉出来的会话起名「原标题 · 分支 N」；N 是整页第几个分叉，和卡片、顶栏 chip 的编号同源。 */
+async function forkTitle(ctx, page, parentSessionId) {
+  const index = (page.sessions ?? []).filter((entry) => entry.kind === 'fork').length
   const fallback = typeof page?.title === 'string' && page.title.trim() !== '' ? page.title.trim() : '未命名会话'
-  return `${base === '' ? fallback : base} · 分支 ${Math.max(index, 1)}`
+  return `${(await sessionTitle(ctx, parentSessionId)) || fallback} · 分支 ${Math.max(index, 1)}`
 }
 
 /**
@@ -169,11 +172,13 @@ export function apply(ctx) {
       const archived = new Set(ctx.workspaceRegistry.archivedSessionIds)
       const missing = new Set()
       const snapshots = []
+      const titled = (page.sessions ?? []).length > 1 // 单会话页不用读标题
       for (const entry of page.sessions ?? []) {
         if (archived.has(entry.sessionId)) missing.add(entry.sessionId)
         try {
           const snapshot = await ctx.sessionQuery.readSession(entry.sessionId)
-          snapshots.push({ sessionId: entry.sessionId, events: snapshot.events })
+          const title = titled ? await sessionTitle(ctx, entry.sessionId) : ''
+          snapshots.push({ sessionId: entry.sessionId, events: snapshot.events, title })
         } catch (error) {
           missing.add(entry.sessionId)
           snapshots.push({ sessionId: entry.sessionId, error: String(error?.message ?? error) })

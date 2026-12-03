@@ -38,7 +38,7 @@
 .vlg-mark { padding: 0 1px; color: #111; background: #fff2a8; border-radius: 2px; }
 .vlg-chip { padding: 1px 6px; font-size: 10px; color: #555; background: #f0f0f0; border-radius: 999px; }
 .vlg-chip--warn { color: #a21818; background: #fdecec; }
-.vlg-chip--session { cursor: pointer; background: #fff; border: 1px solid #d6d6d6; }
+.vlg-chip--session { cursor: pointer; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; border: 1px solid #d6d6d6; }
 .vlg-chip--session[data-on="true"] { font-weight: 600; color: #111; border-color: #111; }
 .vlg-modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .16); }
 .vlg-detail { display: flex; flex-direction: column; width: min(1100px, 78vw); height: min(820px, 78vh); max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: hidden; color: #111; background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, .24); }
