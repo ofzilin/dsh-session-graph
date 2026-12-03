@@ -9417,12 +9417,28 @@ function openSession(ctx, sessionId) {
     return String(cause?.message ?? cause);
   }
 }
+function scrollToTurn(turn) {
+  if (typeof document === "undefined" || !Number.isFinite(turn)) return;
+  const attempt = (left) => {
+    const row = document.querySelector(`[data-chat-turn="${turn}"]`);
+    if (row !== null) {
+      row.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    if (left > 0) setTimeout(() => attempt(left - 1), 150);
+  };
+  setTimeout(() => attempt(6), 120);
+}
 var OUR_CSS = `
 .vlg-root { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #ffffff; color: #111111; }
-.vlg-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #e4e4e4; flex-wrap: wrap; }
+.vlg-head { position: relative; z-index: 10; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #ffffff; border-bottom: 1px solid #e4e4e4; box-shadow: 0 2px 6px rgba(0, 0, 0, .06); flex-wrap: wrap; }
 .vlg-title { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: #111111; }
 .vlg-spacer { flex: 1; }
 .vlg-select, .vlg-input { background: #ffffff; color: #111111; border: 1px solid #d6d6d6; border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 12px; }
+.vlg-search { flex: 1 1 220px; min-width: 160px; max-width: 520px; background: #ffffff; color: #111111; border: 1px solid #d6d6d6; border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 12px; outline: none; }
+.vlg-search:focus { border-color: #111111; box-shadow: 0 0 0 2px rgba(17, 17, 17, .08); }
+.vlg-sessions { display: flex; align-items: center; gap: 6px; }
+.vlg-sessions__label { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; }
 .vlg-btn { background: #ffffff; color: #111111; border: 1px solid #d6d6d6; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 11px; cursor: pointer; }
 .vlg-btn:hover { border-color: #9a9a9a; background: #f6f6f6; }
 .vlg-btn[disabled] { opacity: .4; cursor: default; }
@@ -9432,16 +9448,28 @@ var OUR_CSS = `
 .vlg-canvas { flex: 1; min-height: 0; position: relative; background: #ffffff; }
 .vlg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #666666; font-size: 13px; text-align: center; padding: 24px; }
 .vlg-empty h2 { font-size: 15px; color: #111111; margin: 0; }
-.vlg-node { width: 260px; border-radius: 10px; border: 1px solid #d6d6d6; background: #ffffff; padding: 10px 12px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); font-size: 12px; color: #111111; }
+.vlg-node { position: relative; width: 260px; border-radius: 10px; border: 1px solid #d6d6d6; background: #ffffff; padding: 10px 12px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); font-size: 12px; color: #111111; transition: opacity .15s ease, box-shadow .15s ease; }
+.vlg-node--dim { opacity: .2; }
+.vlg-node--hit { border-color: #111111; box-shadow: 0 0 0 2px rgba(17, 17, 17, .14), 0 2px 8px rgba(0, 0, 0, .06); }
 .vlg-node--orphan { border-style: dashed; opacity: .72; }
 .vlg-handle { width: 6px; height: 6px; background: #c4c4c4; border: none; }
 .vlg-node__turn { font-size: 10px; letter-spacing: .06em; color: #8a8a8a; margin-bottom: 3px; }
+.vlg-node__hit { position: absolute; top: 6px; right: 8px; font-size: 10px; color: #8a8a8a; }
 .vlg-node__q { font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.vlg-node__a { margin-top: 5px; line-height: 1.35; color: #444444; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vlg-node__a { margin-top: 5px; line-height: 1.35; color: #444444; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .vlg-node__a--pending { font-style: italic; color: #9a9a9a; }
 .vlg-node__foot { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.vlg-node__sessions { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.vlg-mark { background: #fff2a8; color: #111111; padding: 0 1px; border-radius: 2px; }
 .vlg-chip { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #f0f0f0; color: #555555; }
 .vlg-chip--warn { background: #fdecec; color: #a21818; }
+.vlg-chip--session { cursor: pointer; background: #ffffff; border: 1px solid #d6d6d6; }
+.vlg-chip--session[data-on="true"] { border-color: #111111; color: #111111; font-weight: 600; }
+.vlg-preview { position: fixed; z-index: 40; width: 520px; max-width: calc(100vw - 24px); max-height: 60vh; overflow: auto; padding: 12px 14px; border-radius: 10px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 12px 36px rgba(0, 0, 0, .18); font-size: 12px; line-height: 1.5; color: #111111; }
+.vlg-preview__meta { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; }
+.vlg-preview__q { font-weight: 600; margin: 6px 0; white-space: pre-wrap; }
+.vlg-preview__a { white-space: pre-wrap; color: #333333; }
+.vlg-preview__acts { display: flex; gap: 8px; margin-top: 10px; }
 .vlg-pop { position: absolute; top: 52px; right: 14px; z-index: 20; width: 280px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 10px 30px rgba(0, 0, 0, .12); color: #111111; }
 .vlg-pop label { font-size: 11px; color: #777777; }
 .vlg-flow .react-flow__attribution { display: none; }
@@ -9452,28 +9480,52 @@ function injectCss() {
   if (existing !== null) existing.remove();
   const style2 = document.createElement("style");
   style2.id = "dsh-session-graph-css";
-  style2.textContent = `${style_default}
-${OUR_CSS}`;
+  style2.textContent = `${style_default}${OUR_CSS}`;
   document.head.appendChild(style2);
   return () => {
     const node = document.getElementById("dsh-session-graph-css");
     if (node !== null) node.remove();
   };
 }
+function Marked({ text, query }) {
+  if (query === "" || text === "") return text;
+  const lower2 = text.toLowerCase();
+  const needle = query.toLowerCase();
+  let at = lower2.indexOf(needle);
+  if (at === -1) return text;
+  const parts = [];
+  let index2 = 0;
+  while (at !== -1) {
+    if (at > index2) parts.push(text.slice(index2, at));
+    parts.push(h("mark", { key: `m${parts.length}`, className: "vlg-mark" }, text.slice(at, at + needle.length)));
+    index2 = at + needle.length;
+    at = lower2.indexOf(needle, index2);
+  }
+  if (index2 < text.length) parts.push(text.slice(index2));
+  return parts;
+}
 function TurnNode({ data }) {
   const node = data.node;
+  const dim = data.dim === true;
+  const hit = data.hit === true;
+  const query = data.query ?? "";
+  const owner = node.liveSessionIds[0];
+  const className = `vlg-node${node.orphan ? " vlg-node--orphan" : ""}${dim ? " vlg-node--dim" : ""}${hit ? " vlg-node--hit" : ""}`;
   return h(
     "div",
     {
-      className: `vlg-node${node.orphan ? " vlg-node--orphan" : ""}`,
+      className,
       // 卡片底色跟着所属会话走，分叉后换色。
-      style: node.bg === void 0 ? void 0 : { background: node.bg }
+      style: node.bg === void 0 ? void 0 : { background: node.bg },
+      onMouseEnter: (event) => data.onHover(node, event),
+      onMouseLeave: () => data.onLeave()
     },
     h(Handle, { id: "t", type: "target", position: Position.Top, className: "vlg-handle" }),
     h(Handle, { id: "b", type: "source", position: Position.Bottom, className: "vlg-handle" }),
+    hit && data.hitTotal > 1 ? h("span", { className: "vlg-node__hit" }, `${data.hitIndex}/${data.hitTotal}`) : null,
     h("div", { className: "vlg-node__turn" }, `\u7B2C ${node.turn} \u8F6E`),
-    h("div", { className: "vlg-node__q" }, node.q !== "" ? node.q : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"),
-    node.a !== "" ? h("div", { className: "vlg-node__a" }, node.a) : h("div", { className: "vlg-node__a vlg-node__a--pending" }, "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09"),
+    h("div", { className: "vlg-node__q" }, node.q !== "" ? h(Marked, { text: node.q, query }) : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"),
+    node.a !== "" ? h("div", { className: "vlg-node__a" }, h(Marked, { text: node.a, query })) : h("div", { className: "vlg-node__a vlg-node__a--pending" }, "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09"),
     h(
       "div",
       { className: "vlg-node__foot" },
@@ -9485,8 +9537,8 @@ function TurnNode({ data }) {
         {
           type: "button",
           className: "vlg-btn nodrag nopan",
-          disabled: node.liveSessionIds.length === 0,
-          title: node.liveSessionIds.length === 0 ? "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF08\u5B64\u513F\u8282\u70B9\uFF09" : "\u5728\u539F\u751F\u4F1A\u8BDD\u9875\u6253\u5F00",
+          disabled: owner === void 0,
+          title: owner === void 0 ? "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF08\u5B64\u513F\u8282\u70B9\uFF09" : "\u6253\u5F00\u8FD9\u4E00\u8F6E\u7684\u5F52\u5C5E\u4F1A\u8BDD",
           onPointerDown: (event) => {
             event.stopPropagation();
           },
@@ -9502,7 +9554,7 @@ function TurnNode({ data }) {
         {
           type: "button",
           className: "vlg-btn nodrag nopan",
-          disabled: node.endSeq === null || node.liveSessionIds.length === 0,
+          disabled: node.endSeq === null || owner === void 0,
           onPointerDown: (event) => {
             event.stopPropagation();
           },
@@ -9515,7 +9567,30 @@ function TurnNode({ data }) {
         "\u5206\u53C9"
       )
     ),
-    h(Handle, { type: "source", position: Position.Bottom })
+    // 一个节点被多个会话共享时，给出「主 / 分支」快捷入口。
+    node.liveSessionIds.length > 1 ? h(
+      "div",
+      { className: "vlg-node__sessions" },
+      node.liveSessionIds.map(
+        (sessionId, index2) => h(
+          "button",
+          {
+            key: sessionId,
+            type: "button",
+            className: "vlg-chip vlg-chip--session nodrag nopan",
+            title: sessionId,
+            onPointerDown: (event) => {
+              event.stopPropagation();
+            },
+            onClick: (event) => {
+              event.stopPropagation();
+              data.onOpenSession(node, sessionId);
+            }
+          },
+          index2 === 0 ? "\u4E3B" : `\u5206\u652F${index2 - 1}`
+        )
+      )
+    ) : null
   );
 }
 var NODE_TYPES = { turn: TurnNode };
@@ -9543,6 +9618,13 @@ function App({ ctx }) {
   const [deleteArm, setDeleteArm] = (0, import_react3.useState)(false);
   const [error, setError] = (0, import_react3.useState)(null);
   const [showCreate, setShowCreate] = (0, import_react3.useState)(false);
+  const [query, setQuery] = (0, import_react3.useState)("");
+  const [sessionFilter, setSessionFilter] = (0, import_react3.useState)(null);
+  const [hover, setHover] = (0, import_react3.useState)(null);
+  const [hitIndex, setHitIndex] = (0, import_react3.useState)(0);
+  const searchRef = (0, import_react3.useRef)(null);
+  const flowRef = (0, import_react3.useRef)(null);
+  const hideTimer = (0, import_react3.useRef)(null);
   const actionLock = (0, import_react3.useRef)(false);
   const [draft, setDraft] = (0, import_react3.useState)({ workspacePath: "", title: "" });
   const loadBoot = (0, import_react3.useCallback)(async () => {
@@ -9649,19 +9731,46 @@ function App({ ctx }) {
   }, [deleteArm, refresh, selection2]);
   const onOpen = (0, import_react3.useCallback)(
     (node) => {
-      const sessionId = node.liveSessionIds[node.liveSessionIds.length - 1];
+      const sessionId = node.liveSessionIds[0];
       if (sessionId === void 0) {
         setError("\u8FD9\u4E00\u8F6E\u6CA1\u6709\u53EF\u6253\u5F00\u7684\u4F1A\u8BDD");
         return;
       }
+      setHover(null);
       setError(openSession(ctx, sessionId));
+      scrollToTurn(node.turn);
     },
     [ctx]
   );
+  const onOpenSession = (0, import_react3.useCallback)(
+    (node, sessionId) => {
+      setHover(null);
+      setError(openSession(ctx, sessionId));
+      scrollToTurn(node.turn);
+    },
+    [ctx]
+  );
+  const onHover = (0, import_react3.useCallback)((node, event) => {
+    if (hideTimer.current !== null) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+    setHover({ node, x: event.clientX, y: event.clientY });
+  }, []);
+  const keepHover = (0, import_react3.useCallback)(() => {
+    if (hideTimer.current !== null) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+  }, []);
+  const onLeave = (0, import_react3.useCallback)(() => {
+    if (hideTimer.current !== null) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setHover(null), 200);
+  }, []);
   const onFork = (0, import_react3.useCallback)(
     async (node) => {
       if (selection2 === null) return;
-      const sessionId = node.liveSessionIds[node.liveSessionIds.length - 1];
+      const sessionId = node.liveSessionIds[0];
       if (sessionId === void 0) return;
       if (actionLock.current) return;
       actionLock.current = true;
@@ -9685,39 +9794,109 @@ function App({ ctx }) {
     },
     [ctx, loadPage, selection2]
   );
+  const hitIds = (0, import_react3.useMemo)(() => {
+    const needle = query.trim().toLowerCase();
+    if (needle === "") return [];
+    const nodes = graph?.nodes ?? [];
+    const scoped = sessionFilter === null ? nodes : nodes.filter((node) => node.sessionIds.includes(sessionFilter));
+    return scoped.filter((node) => (node.q + " " + node.a).toLowerCase().includes(needle)).map((node) => node.id);
+  }, [graph, query, sessionFilter]);
+  const hitOrder = (0, import_react3.useMemo)(() => new Map(hitIds.map((id2, index2) => [id2, index2])), [hitIds]);
+  const dimIds = (0, import_react3.useMemo)(() => {
+    const needle = query.trim();
+    const set3 = /* @__PURE__ */ new Set();
+    for (const node of graph?.nodes ?? []) {
+      if (sessionFilter !== null && !node.sessionIds.includes(sessionFilter)) set3.add(node.id);
+      else if (needle !== "" && !hitOrder.has(node.id)) set3.add(node.id);
+    }
+    return set3;
+  }, [graph, query, sessionFilter, hitOrder]);
+  (0, import_react3.useEffect)(() => {
+    setHitIndex(0);
+  }, [query, sessionFilter]);
+  (0, import_react3.useEffect)(() => {
+    const id2 = hitIds[hitIndex];
+    if (id2 === void 0) return;
+    const node = (graph?.nodes ?? []).find((entry) => entry.id === id2);
+    if (node === void 0) return;
+    flowRef.current?.setCenter(node.x + 130, node.y + 70, { zoom: 1, duration: 350 });
+  }, [hitIndex, hitIds, graph]);
+  (0, import_react3.useEffect)(() => {
+    const onKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+        return;
+      }
+      if (event.key === "Escape") {
+        setQuery("");
+        return;
+      }
+      if (hitIds.length === 0) return;
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      setHitIndex((index2) => {
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        return (index2 + step + hitIds.length) % hitIds.length;
+      });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [hitIds]);
   const flowNodes = (0, import_react3.useMemo)(() => {
     const nodes = graph?.nodes ?? [];
     return nodes.map((node) => ({
       id: node.id,
       type: "turn",
       position: { x: node.x, y: node.y },
-      data: { node, onOpen, onFork },
+      data: {
+        node,
+        onOpen,
+        onOpenSession,
+        onFork,
+        onHover,
+        onLeave,
+        query: query.trim(),
+        hit: hitOrder.has(node.id),
+        hitIndex: (hitOrder.get(node.id) ?? 0) + 1,
+        hitTotal: hitIds.length,
+        dim: dimIds.has(node.id)
+      },
       draggable: false,
       selectable: false,
       // React Flow 在「不可选且不可拖」的节点上会写内联 pointer-events:none，
       // 让整张卡片点不中（点击会漏到画布层）。显式改回来。
       style: { pointerEvents: "all" }
     }));
-  }, [graph, onOpen, onFork]);
+  }, [graph, hitIds, hitOrder, dimIds, onFork, onHover, onLeave, onOpen, onOpenSession, query]);
   const flowEdges = (0, import_react3.useMemo)(() => {
     const edges = graph?.edges ?? [];
-    return edges.map((edge) => ({
-      id: edge.id,
-      source: edge.source,
-      target: edge.target,
-      // 卡片只有上/下两个连接点：父卡片底部 → 子卡片顶部，直线。
-      sourceHandle: "b",
-      targetHandle: "t",
-      type: "straight",
-      style: edge.orphan ? { stroke: "#7a5c5c", strokeWidth: 1.2, strokeDasharray: "6 5" } : { stroke: edge.color ?? "#b3b3b3", strokeWidth: 1.4 },
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        width: 10,
-        height: 10,
-        color: edge.orphan ? "#7a5c5c" : edge.color ?? "#b3b3b3"
-      }
-    }));
-  }, [graph]);
+    return edges.map((edge) => {
+      const dim = dimIds.has(edge.source) || dimIds.has(edge.target);
+      const stroke = edge.orphan ? "#7a5c5c" : edge.color ?? "#b3b3b3";
+      return {
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        // 卡片只有上/下两个连接点：父卡片底部 → 子卡片顶部，直线。
+        sourceHandle: "b",
+        targetHandle: "t",
+        type: "straight",
+        style: {
+          stroke,
+          strokeWidth: 1.4,
+          opacity: dim ? 0.12 : 1,
+          ...edge.orphan ? { strokeDasharray: "6 5" } : {}
+        },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: 10,
+          height: 10,
+          color: stroke
+        }
+      };
+    });
+  }, [graph, dimIds]);
   const selectedValue = selection2 === null ? "" : `${selection2.workspacePath}::${selection2.pageId}`;
   const groups = (0, import_react3.useMemo)(() => {
     const byWorkspace = /* @__PURE__ */ new Map();
@@ -9754,7 +9933,15 @@ function App({ ctx }) {
           )
         )
       ),
-      h("span", { className: "vlg-spacer" }),
+      h("input", {
+        ref: searchRef,
+        className: "vlg-search",
+        type: "search",
+        placeholder: "\u641C\u7D22\u63D0\u95EE\u6216\u56DE\u7B54\uFF08Ctrl+K\uFF09",
+        value: query,
+        onChange: (event) => setQuery(event.target.value),
+        disabled: graph === null
+      }),
       loading ? h("span", { className: "vlg-chip" }, "\u52A0\u8F7D\u4E2D\u2026") : null,
       h(
         "button",
@@ -9779,7 +9966,33 @@ function App({ ctx }) {
         },
         deleteArm ? "\u786E\u8BA4\u5220\u9664\uFF1F" : "\u5220\u9664\u56FE\u8C31"
       ),
-      h("button", { type: "button", className: "vlg-btn", onClick: () => void refresh(), disabled: busy }, "\u5237\u65B0")
+      h("button", { type: "button", className: "vlg-btn", onClick: () => void refresh(), disabled: busy }, "\u5237\u65B0"),
+      // 会话筛选：点一下只看这一支，再点取消。和搜索取交集。
+      graph !== null && (graph.sessions ?? []).filter((entry) => entry.missing !== true).length > 1 ? h(
+        "div",
+        { className: "vlg-sessions", style: { width: "100%" } },
+        h("span", { className: "vlg-sessions__label" }, "\u4F1A\u8BDD\u7B5B\u9009"),
+        (graph.sessions ?? []).filter((entry) => entry.missing !== true).map((session, index2) => {
+          const on = sessionFilter === session.sessionId;
+          return h(
+            "button",
+            {
+              key: session.sessionId,
+              type: "button",
+              className: "vlg-chip vlg-chip--session",
+              "data-on": on ? "true" : "false",
+              title: session.sessionId,
+              onClick: () => setSessionFilter(on ? null : session.sessionId)
+            },
+            index2 === 0 ? "\u4E3B\u4F1A\u8BDD" : `\u5206\u652F ${index2}`
+          );
+        }),
+        sessionFilter !== null ? h(
+          "button",
+          { type: "button", className: "vlg-btn", onClick: () => setSessionFilter(null) },
+          "\u770B\u5168\u90E8"
+        ) : null
+      ) : null
     ),
     error !== null ? h("div", { className: "vlg-error" }, error) : null,
     showCreate ? h(
@@ -9820,6 +10033,49 @@ function App({ ctx }) {
         )
       )
     ) : null,
+    // 悬停预览：搜索命中多张卡时，先在这看清内容，再决定点哪张的「打开」。
+    hover !== null ? h(
+      "div",
+      {
+        className: "vlg-preview",
+        style: {
+          left: `${Math.min(hover.x + 18, Math.max(12, window.innerWidth - 560))}px`,
+          top: `${Math.max(12, Math.min(hover.y - 24, window.innerHeight - 220))}px`
+        },
+        onMouseEnter: keepHover,
+        onMouseLeave: onLeave
+      },
+      h(
+        "div",
+        { className: "vlg-preview__meta" },
+        `\u7B2C ${hover.node.turn} \u8F6E \xB7 ${hover.node.sessionIds.length} \u4E2A\u4F1A\u8BDD${hover.node.orphan ? " \xB7 \u5B64\u513F" : ""}`
+      ),
+      h("div", { className: "vlg-preview__q" }, hover.node.q !== "" ? hover.node.q : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"),
+      h("div", { className: "vlg-preview__a" }, hover.node.a !== "" ? hover.node.a : "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09"),
+      h(
+        "div",
+        { className: "vlg-preview__acts" },
+        h(
+          "button",
+          { type: "button", className: "vlg-btn vlg-btn--primary", onClick: () => onOpen(hover.node) },
+          "\u6253\u5F00"
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "vlg-btn",
+            disabled: hover.node.endSeq === null || hover.node.liveSessionIds.length === 0,
+            onClick: () => {
+              const node = hover.node;
+              setHover(null);
+              void onFork(node);
+            }
+          },
+          "\u5206\u53C9"
+        )
+      )
+    ) : null,
     h(
       "div",
       { className: "vlg-canvas" },
@@ -9829,6 +10085,9 @@ function App({ ctx }) {
           nodes: flowNodes,
           edges: flowEdges,
           nodeTypes: NODE_TYPES,
+          onInit: (instance) => {
+            flowRef.current = instance;
+          },
           fitView: true,
           fitViewOptions: { padding: 0.25 },
           minZoom: 0.15,
