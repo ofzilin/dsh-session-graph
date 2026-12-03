@@ -94,3 +94,22 @@ assert.deepEqual(third.map((node) => node.lane), [0, 1, 2])
 assert.ok(third[1].sessionIds.includes('dc6449'))
 
 console.log('LAYOUT_OK', JSON.stringify({ nodes: graph.nodes.length, edges: graph.edges.length }))
+
+// 已经删掉的会话（读不到日志）不能占列，否则图上会出现一整个空列。
+const ghostPage = {
+  ...page,
+  sessions: [page.sessions[0], { sessionId: 'ghost', kind: 'fork', fromSessionId: 'f33c24', atSeq: 81 }, ...page.sessions.slice(1)],
+}
+const ghostGraph = buildPageGraph(
+  ghostPage,
+  [root, { sessionId: 'ghost', error: 'gone' }, a235, cb03, d02b, dc64],
+  new Set(),
+)
+const ghostLanes = new Map()
+for (const node of ghostGraph.nodes) ghostLanes.set(node.sessionIds[0], node.lane)
+assert.equal(ghostLanes.get('f33c24'), 0)
+assert.equal(ghostLanes.get('dc6449'), 1)
+assert.equal(ghostLanes.get('a235db'), 2)
+assert.equal(ghostLanes.get('cb03f2'), 3)
+assert.equal(ghostLanes.get('d02b35'), 4)
+console.log('GHOST_OK', JSON.stringify({ lanes: [...ghostLanes] }))

@@ -265,6 +265,36 @@ export function apply(ctx) {
       })
     },
 
+    /**
+     * 清理图谱里「会话日志已经不在了」的条目，顺便丢掉对应的缓存卡片。
+     * 只删 pages.json 里的登记，不动任何会话数据。
+     */
+    async prune(payload) {
+      const workspace = resolveWorkspace(ctx, payload?.workspacePath)
+      return withPages(workspace.path, async () => {
+        const doc = await readPages(workspace.path)
+        const page = findPage(doc, payload?.pageId)
+        const kept = []
+        const removed = []
+        for (const entry of page.sessions ?? []) {
+          try {
+            await ctx.sessionQuery.readSession(entry.sessionId)
+            kept.push(entry)
+          } catch {
+            removed.push(entry.sessionId)
+          }
+        }
+        if (removed.length > 0) {
+          page.sessions = kept
+          doc.updatedAt = new Date().toISOString()
+          await writePages(workspace.path, doc)
+          // 缓存里还留着这些会话的孤儿卡片，直接丢掉，下次打开重新构建。
+          await removeCache(workspace.path, page.id)
+        }
+        return { pageId: page.id, workspacePath: workspace.path, removed, remaining: kept.length }
+      })
+    },
+
     /** 重命名图谱。 */
     async rename(payload) {
       const workspace = resolveWorkspace(ctx, payload?.workspacePath)

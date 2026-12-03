@@ -13271,6 +13271,7 @@ var OUR_CSS = `
 .vlg-iconbtn--primary { background: #111111; border-color: #111111; color: #ffffff; }
 .vlg-iconbtn--primary:hover { background: #2a2a2a; border-color: #2a2a2a; }
 .vlg-error { margin: 8px 14px 0; padding: 8px 10px; border-radius: 6px; background: #fdecec; border: 1px solid #f0b4b4; color: #a21818; font-size: 12px; }
+.vlg-notice { margin: 8px 14px 0; padding: 8px 10px; border-radius: 6px; background: #eef7ee; border: 1px solid #bfe0bf; color: #23612a; font-size: 12px; }
 .vlg-canvas { flex: 1; min-height: 0; position: relative; background: #ffffff; }
 .vlg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #666666; font-size: 13px; text-align: center; padding: 24px; }
 .vlg-empty h2 { font-size: 15px; color: #111111; margin: 0; }
@@ -13512,6 +13513,8 @@ function App({ ctx }) {
   const [loading, setLoading] = (0, import_react3.useState)(true);
   const [busy, setBusy] = (0, import_react3.useState)(false);
   const [deleteArm, setDeleteArm] = (0, import_react3.useState)(false);
+  const [pruneArm, setPruneArm] = (0, import_react3.useState)(false);
+  const [notice, setNotice] = (0, import_react3.useState)(null);
   const [error, setError] = (0, import_react3.useState)(null);
   const [showCreate, setShowCreate] = (0, import_react3.useState)(false);
   const [query, setQuery] = (0, import_react3.useState)("");
@@ -13563,6 +13566,8 @@ function App({ ctx }) {
   const onSelect = (0, import_react3.useCallback)(
     async (value2) => {
       setDeleteArm(false);
+      setPruneArm(false);
+      setNotice(null);
       if (value2 === "") {
         setSelection(null);
         setGraph(null);
@@ -13624,6 +13629,30 @@ function App({ ctx }) {
       setBusy(false);
     }
   }, [deleteArm, refresh, selection2]);
+  const onPrune = (0, import_react3.useCallback)(async () => {
+    if (selection2 === null || actionLock.current) return;
+    if (!pruneArm) {
+      setPruneArm(true);
+      return;
+    }
+    actionLock.current = true;
+    setPruneArm(false);
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await call("prune", { workspacePath: selection2.workspacePath, pageId: selection2.pageId });
+      setNotice(
+        result.removed.length > 0 ? `\u5DF2\u6E05\u7406 ${result.removed.length} \u4E2A\u5931\u6548\u4F1A\u8BDD` : "\u6CA1\u6709\u5931\u6548\u4F1A\u8BDD"
+      );
+      await refresh();
+    } catch (cause) {
+      setError(String(cause?.message ?? cause));
+    } finally {
+      actionLock.current = false;
+      setBusy(false);
+    }
+  }, [pruneArm, refresh, selection2]);
   const onOpen = (0, import_react3.useCallback)(
     (node) => {
       const sessionId = node.liveSessionIds[0];
@@ -13855,6 +13884,17 @@ function App({ ctx }) {
         deleteArm ? "\u786E\u8BA4\u5220\u9664\uFF1F" : "\u5220\u9664\u56FE\u8C31"
       ),
       h2("button", { type: "button", className: "vlg-btn", onClick: () => void refresh(), disabled: busy }, "\u5237\u65B0"),
+      h2(
+        "button",
+        {
+          type: "button",
+          className: pruneArm ? "vlg-btn vlg-btn--danger" : "vlg-btn",
+          disabled: selection2 === null || busy,
+          onClick: () => void onPrune(),
+          title: "\u628A\u65E5\u5FD7\u5DF2\u7ECF\u4E0D\u5728\u7684\u4F1A\u8BDD\u4ECE pages.json \u91CC\u53BB\u6389\uFF0C\u4E0D\u52A8\u4F1A\u8BDD\u6570\u636E"
+        },
+        pruneArm ? "\u786E\u8BA4\u6E05\u7406\uFF1F" : "\u6E05\u7406\u5931\u6548"
+      ),
       // 会话筛选：点一下只看这一支，再点取消。和搜索取交集。
       graph !== null && (graph.sessions ?? []).filter((entry) => entry.missing !== true).length > 1 ? h2(
         "div",
@@ -13883,6 +13923,7 @@ function App({ ctx }) {
       ) : null
     ),
     error !== null ? h2("div", { className: "vlg-error" }, error) : null,
+    notice !== null ? h2("div", { className: "vlg-notice" }, notice) : null,
     showCreate ? h2(
       "div",
       { className: "vlg-pop" },

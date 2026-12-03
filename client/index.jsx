@@ -155,6 +155,7 @@ const OUR_CSS = `
 .vlg-iconbtn--primary { background: #111111; border-color: #111111; color: #ffffff; }
 .vlg-iconbtn--primary:hover { background: #2a2a2a; border-color: #2a2a2a; }
 .vlg-error { margin: 8px 14px 0; padding: 8px 10px; border-radius: 6px; background: #fdecec; border: 1px solid #f0b4b4; color: #a21818; font-size: 12px; }
+.vlg-notice { margin: 8px 14px 0; padding: 8px 10px; border-radius: 6px; background: #eef7ee; border: 1px solid #bfe0bf; color: #23612a; font-size: 12px; }
 .vlg-canvas { flex: 1; min-height: 0; position: relative; background: #ffffff; }
 .vlg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #666666; font-size: 13px; text-align: center; padding: 24px; }
 .vlg-empty h2 { font-size: 15px; color: #111111; margin: 0; }
@@ -412,6 +413,8 @@ export function App({ ctx }) {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [deleteArm, setDeleteArm] = useState(false)
+  const [pruneArm, setPruneArm] = useState(false)
+  const [notice, setNotice] = useState(null)
   const [error, setError] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
   // 搜索与过滤：query 是匹配条件，sessionFilter 是范围，两者取交集。
@@ -472,6 +475,8 @@ export function App({ ctx }) {
   const onSelect = useCallback(
     async (value) => {
       setDeleteArm(false)
+      setPruneArm(false)
+      setNotice(null)
       if (value === '') {
         setSelection(null)
         setGraph(null)
@@ -536,6 +541,32 @@ export function App({ ctx }) {
       setBusy(false)
     }
   }, [deleteArm, refresh, selection])
+
+  /** 清掉 pages.json 里「会话日志已经不在了」的条目，让图谱少几条空洞。 */
+  const onPrune = useCallback(async () => {
+    if (selection === null || actionLock.current) return
+    if (!pruneArm) {
+      setPruneArm(true)
+      return
+    }
+    actionLock.current = true
+    setPruneArm(false)
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await call('prune', { workspacePath: selection.workspacePath, pageId: selection.pageId })
+      setNotice(
+        result.removed.length > 0 ? `已清理 ${result.removed.length} 个失效会话` : '没有失效会话',
+      )
+      await refresh()
+    } catch (cause) {
+      setError(String(cause?.message ?? cause))
+    } finally {
+      actionLock.current = false
+      setBusy(false)
+    }
+  }, [pruneArm, refresh, selection])
 
 
   /** 打开归属会话（共享前缀归最早的会话），并尽力滚到这一轮。 */
@@ -795,6 +826,17 @@ export function App({ ctx }) {
         deleteArm ? '确认删除？' : '删除图谱',
       ),
       h('button', { type: 'button', className: 'vlg-btn', onClick: () => void refresh(), disabled: busy }, '刷新'),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: pruneArm ? 'vlg-btn vlg-btn--danger' : 'vlg-btn',
+          disabled: selection === null || busy,
+          onClick: () => void onPrune(),
+          title: '把日志已经不在的会话从 pages.json 里去掉，不动会话数据',
+        },
+        pruneArm ? '确认清理？' : '清理失效',
+      ),
       // 会话筛选：点一下只看这一支，再点取消。和搜索取交集。
       graph !== null && (graph.sessions ?? []).filter((entry) => entry.missing !== true).length > 1
         ? h(
@@ -829,6 +871,7 @@ export function App({ ctx }) {
         : null,
     ),
     error !== null ? h('div', { className: 'vlg-error' }, error) : null,
+    notice !== null ? h('div', { className: 'vlg-notice' }, notice) : null,
     showCreate
       ? h(
           'div',
