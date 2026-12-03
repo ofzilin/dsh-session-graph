@@ -13159,21 +13159,19 @@ var NodeResizeControl = (0, import_react2.memo)(ResizeControl);
 // node_modules/@xyflow/react/dist/style.css
 var style_default = "/* this gets exported as style.css and can be used for the default theming */\n/* these are the necessary styles for React/Svelte Flow, they get used by base.css and style.css */\n.react-flow {\n  direction: ltr;\n\n  --xy-edge-stroke-default: #b1b1b7;\n  --xy-edge-stroke-width-default: 1;\n  --xy-edge-stroke-selected-default: #555;\n\n  --xy-connectionline-stroke-default: #b1b1b7;\n  --xy-connectionline-stroke-width-default: 1;\n\n  --xy-attribution-background-color-default: rgba(255, 255, 255, 0.5);\n\n  --xy-minimap-background-color-default: #fff;\n  --xy-minimap-mask-background-color-default: rgba(240, 240, 240, 0.6);\n  --xy-minimap-mask-stroke-color-default: transparent;\n  --xy-minimap-mask-stroke-width-default: 1;\n  --xy-minimap-node-background-color-default: #e2e2e2;\n  --xy-minimap-node-stroke-color-default: transparent;\n  --xy-minimap-node-stroke-width-default: 2;\n\n  --xy-background-color-default: transparent;\n  --xy-background-pattern-dots-color-default: #91919a;\n  --xy-background-pattern-lines-color-default: #eee;\n  --xy-background-pattern-cross-color-default: #e2e2e2;\n  background-color: var(--xy-background-color, var(--xy-background-color-default));\n  --xy-node-color-default: inherit;\n  --xy-node-border-default: 1px solid #1a192b;\n  --xy-node-background-color-default: #fff;\n  --xy-node-group-background-color-default: rgba(240, 240, 240, 0.25);\n  --xy-node-boxshadow-hover-default: 0 1px 4px 1px rgba(0, 0, 0, 0.08);\n  --xy-node-boxshadow-selected-default: 0 0 0 0.5px #1a192b;\n  --xy-node-border-radius-default: 3px;\n\n  --xy-handle-background-color-default: #1a192b;\n  --xy-handle-border-color-default: #fff;\n\n  --xy-selection-background-color-default: rgba(0, 89, 220, 0.08);\n  --xy-selection-border-default: 1px dotted rgba(0, 89, 220, 0.8);\n\n  --xy-controls-button-background-color-default: #fefefe;\n  --xy-controls-button-background-color-hover-default: #f4f4f4;\n  --xy-controls-button-color-default: inherit;\n  --xy-controls-button-color-hover-default: inherit;\n  --xy-controls-button-border-color-default: #eee;\n  --xy-controls-box-shadow-default: 0 0 2px 1px rgba(0, 0, 0, 0.08);\n\n  --xy-edge-label-background-color-default: #ffffff;\n  --xy-edge-label-color-default: inherit;\n  --xy-resize-background-color-default: #3367d9;\n}\n.react-flow.dark {\n  --xy-edge-stroke-default: #3e3e3e;\n  --xy-edge-stroke-width-default: 1;\n  --xy-edge-stroke-selected-default: #727272;\n\n  --xy-connectionline-stroke-default: #b1b1b7;\n  --xy-connectionline-stroke-width-default: 1;\n\n  --xy-attribution-background-color-default: rgba(150, 150, 150, 0.25);\n\n  --xy-minimap-background-color-default: #141414;\n  --xy-minimap-mask-background-color-default: rgba(60, 60, 60, 0.6);\n  --xy-minimap-mask-stroke-color-default: transparent;\n  --xy-minimap-mask-stroke-width-default: 1;\n  --xy-minimap-node-background-color-default: #2b2b2b;\n  --xy-minimap-node-stroke-color-default: transparent;\n  --xy-minimap-node-stroke-width-default: 2;\n\n  --xy-background-color-default: #141414;\n  --xy-background-pattern-dots-color-default: #555;\n  --xy-background-pattern-lines-color-default: #333;\n  --xy-background-pattern-cross-color-default: #333;\n  --xy-node-color-default: #f8f8f8;\n  --xy-node-border-default: 1px solid #3c3c3c;\n  --xy-node-background-color-default: #1e1e1e;\n  --xy-node-group-background-color-default: rgba(240, 240, 240, 0.25);\n  --xy-node-boxshadow-hover-default: 0 1px 4px 1px rgba(255, 255, 255, 0.08);\n  --xy-node-boxshadow-selected-default: 0 0 0 0.5px #999;\n\n  --xy-handle-background-color-default: #bebebe;\n  --xy-handle-border-color-default: #1e1e1e;\n\n  --xy-selection-background-color-default: rgba(200, 200, 220, 0.08);\n  --xy-selection-border-default: 1px dotted rgba(200, 200, 220, 0.8);\n\n  --xy-controls-button-background-color-default: #2b2b2b;\n  --xy-controls-button-background-color-hover-default: #3e3e3e;\n  --xy-controls-button-color-default: #f8f8f8;\n  --xy-controls-button-color-hover-default: #fff;\n  --xy-controls-button-border-color-default: #5b5b5b;\n  --xy-controls-box-shadow-default: 0 0 2px 1px rgba(0, 0, 0, 0.08);\n\n  --xy-edge-label-background-color-default: #141414;\n  --xy-edge-label-color-default: #f8f8f8;\n}\n.react-flow__background {\n  background-color: var(--xy-background-color-props, var(--xy-background-color, var(--xy-background-color-default)));\n  pointer-events: none;\n  z-index: -1;\n}\n.react-flow__container {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  top: 0;\n  left: 0;\n}\n.react-flow__pane {\n  z-index: 1;\n  touch-action: none;\n}\n.react-flow__pane.draggable {\n    cursor: grab;\n  }\n.react-flow__pane.dragging {\n    cursor: grabbing;\n  }\n.react-flow__pane.selection {\n    cursor: pointer;\n  }\n.react-flow__viewport {\n  transform-origin: 0 0;\n  z-index: 2;\n  pointer-events: none;\n}\n.react-flow__renderer {\n  z-index: 4;\n}\n.react-flow__selection {\n  z-index: 6;\n}\n.react-flow__nodesselection-rect:focus,\n.react-flow__nodesselection-rect:focus-visible {\n  outline: none;\n}\n.react-flow__edge-path {\n  stroke: var(--xy-edge-stroke, var(--xy-edge-stroke-default));\n  stroke-width: var(--xy-edge-stroke-width, var(--xy-edge-stroke-width-default));\n  fill: none;\n}\n.react-flow__connection-path {\n  stroke: var(--xy-connectionline-stroke, var(--xy-connectionline-stroke-default));\n  stroke-width: var(--xy-connectionline-stroke-width, var(--xy-connectionline-stroke-width-default));\n  fill: none;\n}\n.react-flow .react-flow__edges {\n  position: absolute;\n}\n.react-flow .react-flow__edges svg {\n    overflow: visible;\n    position: absolute;\n    pointer-events: none;\n  }\n.react-flow__edge {\n  pointer-events: visibleStroke;\n}\n.react-flow__edge.selectable {\n    cursor: pointer;\n  }\n.react-flow__edge.animated path {\n    stroke-dasharray: 5;\n    animation: dashdraw 0.5s linear infinite;\n  }\n.react-flow__edge.animated path.react-flow__edge-interaction {\n    stroke-dasharray: none;\n    animation: none;\n  }\n.react-flow__edge.inactive {\n    pointer-events: none;\n  }\n.react-flow__edge.selected,\n  .react-flow__edge:focus,\n  .react-flow__edge:focus-visible {\n    outline: none;\n  }\n.react-flow__edge.selected .react-flow__edge-path,\n  .react-flow__edge.selectable:focus .react-flow__edge-path,\n  .react-flow__edge.selectable:focus-visible .react-flow__edge-path {\n    stroke: var(--xy-edge-stroke-selected, var(--xy-edge-stroke-selected-default));\n  }\n.react-flow__edge-textwrapper {\n    pointer-events: all;\n  }\n.react-flow__edge .react-flow__edge-text {\n    pointer-events: none;\n    -webkit-user-select: none;\n       -moz-user-select: none;\n            user-select: none;\n  }\n/* Arrowhead marker styles - use CSS custom properties as default */\n.react-flow__arrowhead polyline {\n  stroke: var(--xy-edge-stroke, var(--xy-edge-stroke-default));\n}\n.react-flow__arrowhead polyline.arrowclosed {\n  fill: var(--xy-edge-stroke, var(--xy-edge-stroke-default));\n}\n.react-flow__connection {\n  pointer-events: none;\n}\n.react-flow__connection .animated {\n    stroke-dasharray: 5;\n    animation: dashdraw 0.5s linear infinite;\n  }\nsvg.react-flow__connectionline {\n  z-index: 1001;\n  overflow: visible;\n  position: absolute;\n}\n.react-flow__nodes {\n  pointer-events: none;\n  transform-origin: 0 0;\n}\n.react-flow__node {\n  position: absolute;\n  -webkit-user-select: none;\n     -moz-user-select: none;\n          user-select: none;\n  pointer-events: all;\n  transform-origin: 0 0;\n  box-sizing: border-box;\n  cursor: default;\n}\n.react-flow__node.selectable {\n    cursor: pointer;\n  }\n.react-flow__node.draggable {\n    cursor: grab;\n    pointer-events: all;\n  }\n.react-flow__node.draggable.dragging {\n      cursor: grabbing;\n    }\n.react-flow__nodesselection {\n  z-index: 3;\n  transform-origin: left top;\n  pointer-events: none;\n}\n.react-flow__nodesselection-rect {\n    position: absolute;\n    pointer-events: all;\n    cursor: grab;\n  }\n.react-flow__handle {\n  position: absolute;\n  pointer-events: none;\n  min-width: 5px;\n  min-height: 5px;\n  width: 6px;\n  height: 6px;\n  background-color: var(--xy-handle-background-color, var(--xy-handle-background-color-default));\n  border: 1px solid var(--xy-handle-border-color, var(--xy-handle-border-color-default));\n  border-radius: 100%;\n}\n.react-flow__handle.connectingfrom {\n    pointer-events: all;\n  }\n.react-flow__handle.connectionindicator {\n    pointer-events: all;\n    cursor: crosshair;\n  }\n.react-flow__handle-bottom {\n    top: auto;\n    left: 50%;\n    bottom: 0;\n    transform: translate(-50%, 50%);\n  }\n.react-flow__handle-top {\n    top: 0;\n    left: 50%;\n    transform: translate(-50%, -50%);\n  }\n.react-flow__handle-left {\n    top: 50%;\n    left: 0;\n    transform: translate(-50%, -50%);\n  }\n.react-flow__handle-right {\n    top: 50%;\n    right: 0;\n    transform: translate(50%, -50%);\n  }\n.react-flow__edgeupdater {\n  cursor: move;\n  pointer-events: all;\n}\n.react-flow__pane.selection .react-flow__panel {\n  pointer-events: none;\n}\n.react-flow__panel {\n  position: absolute;\n  z-index: 5;\n  margin: 15px;\n}\n.react-flow__panel.top {\n    top: 0;\n  }\n.react-flow__panel.bottom {\n    bottom: 0;\n  }\n.react-flow__panel.top.center, .react-flow__panel.bottom.center {\n      left: 50%;\n      transform: translateX(-15px) translateX(-50%);\n    }\n.react-flow__panel.left {\n    left: 0;\n  }\n.react-flow__panel.right {\n    right: 0;\n  }\n.react-flow__panel.left.center, .react-flow__panel.right.center {\n      top: 50%;\n      transform: translateY(-15px) translateY(-50%);\n    }\n.react-flow__attribution {\n  font-size: 10px;\n  background: var(--xy-attribution-background-color, var(--xy-attribution-background-color-default));\n  padding: 2px 3px;\n  margin: 0;\n}\n.react-flow__attribution a {\n    text-decoration: none;\n    color: #999;\n  }\n@keyframes dashdraw {\n  from {\n    stroke-dashoffset: 10;\n  }\n}\n.react-flow__edgelabel-renderer {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n  -webkit-user-select: none;\n     -moz-user-select: none;\n          user-select: none;\n  left: 0;\n  top: 0;\n}\n.react-flow__viewport-portal {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  left: 0;\n  top: 0;\n  -webkit-user-select: none;\n     -moz-user-select: none;\n          user-select: none;\n}\n.react-flow__minimap {\n  background: var(\n    --xy-minimap-background-color-props,\n    var(--xy-minimap-background-color, var(--xy-minimap-background-color-default))\n  );\n}\n.react-flow__minimap-svg {\n    display: block;\n  }\n.react-flow__minimap-mask {\n    fill: var(\n      --xy-minimap-mask-background-color-props,\n      var(--xy-minimap-mask-background-color, var(--xy-minimap-mask-background-color-default))\n    );\n    stroke: var(\n      --xy-minimap-mask-stroke-color-props,\n      var(--xy-minimap-mask-stroke-color, var(--xy-minimap-mask-stroke-color-default))\n    );\n    stroke-width: var(\n      --xy-minimap-mask-stroke-width-props,\n      var(--xy-minimap-mask-stroke-width, var(--xy-minimap-mask-stroke-width-default))\n    );\n  }\n.react-flow__minimap-node {\n    fill: var(\n      --xy-minimap-node-background-color-props,\n      var(--xy-minimap-node-background-color, var(--xy-minimap-node-background-color-default))\n    );\n    stroke: var(\n      --xy-minimap-node-stroke-color-props,\n      var(--xy-minimap-node-stroke-color, var(--xy-minimap-node-stroke-color-default))\n    );\n    stroke-width: var(\n      --xy-minimap-node-stroke-width-props,\n      var(--xy-minimap-node-stroke-width, var(--xy-minimap-node-stroke-width-default))\n    );\n  }\n.react-flow__background-pattern.dots {\n    fill: var(\n      --xy-background-pattern-color-props,\n      var(--xy-background-pattern-color, var(--xy-background-pattern-dots-color-default))\n    );\n  }\n.react-flow__background-pattern.lines {\n    stroke: var(\n      --xy-background-pattern-color-props,\n      var(--xy-background-pattern-color, var(--xy-background-pattern-lines-color-default))\n    );\n  }\n.react-flow__background-pattern.cross {\n    stroke: var(\n      --xy-background-pattern-color-props,\n      var(--xy-background-pattern-color, var(--xy-background-pattern-cross-color-default))\n    );\n  }\n.react-flow__controls {\n  display: flex;\n  flex-direction: column;\n  box-shadow: var(--xy-controls-box-shadow, var(--xy-controls-box-shadow-default));\n}\n.react-flow__controls.horizontal {\n    flex-direction: row;\n  }\n.react-flow__controls-button {\n    display: flex;\n    justify-content: center;\n    align-items: center;\n    height: 26px;\n    width: 26px;\n    padding: 4px;\n    border: none;\n    background: var(--xy-controls-button-background-color, var(--xy-controls-button-background-color-default));\n    border-bottom: 1px solid\n      var(\n        --xy-controls-button-border-color-props,\n        var(--xy-controls-button-border-color, var(--xy-controls-button-border-color-default))\n      );\n    color: var(\n      --xy-controls-button-color-props,\n      var(--xy-controls-button-color, var(--xy-controls-button-color-default))\n    );\n    cursor: pointer;\n    -webkit-user-select: none;\n       -moz-user-select: none;\n            user-select: none;\n  }\n.react-flow__controls-button svg {\n      width: 100%;\n      max-width: 12px;\n      max-height: 12px;\n      fill: currentColor;\n    }\n.react-flow__edge.updating .react-flow__edge-path {\n      stroke: #777;\n    }\n.react-flow__edge-text {\n    font-size: 10px;\n  }\n.react-flow__node.selectable:focus,\n  .react-flow__node.selectable:focus-visible {\n    outline: none;\n  }\n.react-flow__node-input,\n.react-flow__node-default,\n.react-flow__node-output,\n.react-flow__node-group {\n  padding: 10px;\n  border-radius: var(--xy-node-border-radius, var(--xy-node-border-radius-default));\n  width: 150px;\n  font-size: 12px;\n  color: var(--xy-node-color, var(--xy-node-color-default));\n  text-align: center;\n  border: var(--xy-node-border, var(--xy-node-border-default));\n  background-color: var(--xy-node-background-color, var(--xy-node-background-color-default));\n}\n.react-flow__node-input.selectable:hover, .react-flow__node-default.selectable:hover, .react-flow__node-output.selectable:hover, .react-flow__node-group.selectable:hover {\n      box-shadow: var(--xy-node-boxshadow-hover, var(--xy-node-boxshadow-hover-default));\n    }\n.react-flow__node-input.selectable.selected,\n    .react-flow__node-input.selectable:focus,\n    .react-flow__node-input.selectable:focus-visible,\n    .react-flow__node-default.selectable.selected,\n    .react-flow__node-default.selectable:focus,\n    .react-flow__node-default.selectable:focus-visible,\n    .react-flow__node-output.selectable.selected,\n    .react-flow__node-output.selectable:focus,\n    .react-flow__node-output.selectable:focus-visible,\n    .react-flow__node-group.selectable.selected,\n    .react-flow__node-group.selectable:focus,\n    .react-flow__node-group.selectable:focus-visible {\n      box-shadow: var(--xy-node-boxshadow-selected, var(--xy-node-boxshadow-selected-default));\n    }\n.react-flow__node-group {\n  background-color: var(--xy-node-group-background-color, var(--xy-node-group-background-color-default));\n}\n.react-flow__nodesselection-rect,\n.react-flow__selection {\n  background: var(--xy-selection-background-color, var(--xy-selection-background-color-default));\n  border: var(--xy-selection-border, var(--xy-selection-border-default));\n}\n.react-flow__nodesselection-rect:focus,\n  .react-flow__nodesselection-rect:focus-visible,\n  .react-flow__selection:focus,\n  .react-flow__selection:focus-visible {\n    outline: none;\n  }\n.react-flow__controls-button:hover {\n      background: var(\n        --xy-controls-button-background-color-hover-props,\n        var(--xy-controls-button-background-color-hover, var(--xy-controls-button-background-color-hover-default))\n      );\n      color: var(\n        --xy-controls-button-color-hover-props,\n        var(--xy-controls-button-color-hover, var(--xy-controls-button-color-hover-default))\n      );\n    }\n.react-flow__controls-button:disabled {\n      pointer-events: none;\n    }\n.react-flow__controls-button:disabled svg {\n        fill-opacity: 0.4;\n      }\n.react-flow__controls-button:last-child {\n    border-bottom: none;\n  }\n.react-flow__controls.horizontal .react-flow__controls-button {\n    border-bottom: none;\n    border-right: 1px solid\n      var(\n        --xy-controls-button-border-color-props,\n        var(--xy-controls-button-border-color, var(--xy-controls-button-border-color-default))\n      );\n  }\n.react-flow__controls.horizontal .react-flow__controls-button:last-child {\n    border-right: none;\n  }\n.react-flow__resize-control {\n  position: absolute;\n}\n.react-flow__resize-control.left,\n.react-flow__resize-control.right {\n  cursor: ew-resize;\n}\n.react-flow__resize-control.top,\n.react-flow__resize-control.bottom {\n  cursor: ns-resize;\n}\n.react-flow__resize-control.top.left,\n.react-flow__resize-control.bottom.right {\n  cursor: nwse-resize;\n}\n.react-flow__resize-control.bottom.left,\n.react-flow__resize-control.top.right {\n  cursor: nesw-resize;\n}\n/* handle styles */\n.react-flow__resize-control.handle {\n  width: 5px;\n  height: 5px;\n  border: 1px solid #fff;\n  border-radius: 1px;\n  background-color: var(--xy-resize-background-color, var(--xy-resize-background-color-default));\n  translate: -50% -50%;\n}\n.react-flow__resize-control.handle.left {\n  left: 0;\n  top: 50%;\n}\n.react-flow__resize-control.handle.right {\n  left: 100%;\n  top: 50%;\n}\n.react-flow__resize-control.handle.top {\n  left: 50%;\n  top: 0;\n}\n.react-flow__resize-control.handle.bottom {\n  left: 50%;\n  top: 100%;\n}\n.react-flow__resize-control.handle.top.left {\n  left: 0;\n}\n.react-flow__resize-control.handle.bottom.left {\n  left: 0;\n}\n.react-flow__resize-control.handle.top.right {\n  left: 100%;\n}\n.react-flow__resize-control.handle.bottom.right {\n  left: 100%;\n}\n/* line styles */\n.react-flow__resize-control.line {\n  border-color: var(--xy-resize-background-color, var(--xy-resize-background-color-default));\n  border-width: 0;\n  border-style: solid;\n}\n.react-flow__resize-control.line.left,\n.react-flow__resize-control.line.right {\n  width: 1px;\n  transform: translate(-50%, 0);\n  top: 0;\n  height: 100%;\n}\n.react-flow__resize-control.line.left {\n  left: 0;\n  border-left-width: 1px;\n}\n.react-flow__resize-control.line.right {\n  left: 100%;\n  border-right-width: 1px;\n}\n.react-flow__resize-control.line.top,\n.react-flow__resize-control.line.bottom {\n  height: 1px;\n  transform: translate(0, -50%);\n  left: 0;\n  width: 100%;\n}\n.react-flow__resize-control.line.top {\n  top: 0;\n  border-top-width: 1px;\n}\n.react-flow__resize-control.line.bottom {\n  border-bottom-width: 1px;\n  top: 100%;\n}\n.react-flow__edge-textbg {\n  fill: var(--xy-edge-label-background-color, var(--xy-edge-label-background-color-default));\n}\n.react-flow__edge-text {\n  fill: var(--xy-edge-label-color, var(--xy-edge-label-color-default));\n}\n";
 
+// client/panel.css
+var panel_default = '.vlg-root { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #fff; color: #111; }\n.vlg-head { position: relative; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: #fff; border-bottom: 1px solid #e4e4e4; box-shadow: 0 2px 6px rgba(0, 0, 0, .06); }\n.vlg-title { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: #111; }\n.vlg-spacer { flex: 1; }\n.vlg-select, .vlg-input { padding: 5px 8px; font: inherit; font-size: 12px; color: #111; background: #fff; border: 1px solid #d6d6d6; border-radius: 6px; }\n.vlg-search { flex: 1 1 220px; min-width: 160px; max-width: 520px; padding: 5px 10px; font: inherit; font-size: 12px; color: #111; background: #fff; border: 1px solid #d6d6d6; border-radius: 6px; outline: none; }\n.vlg-search:focus { border-color: #111; box-shadow: 0 0 0 2px rgba(17, 17, 17, .08); }\n.vlg-sessions { display: flex; align-items: center; gap: 6px; }\n.vlg-sessions__label { font-size: 10px; letter-spacing: .04em; color: #8a8a8a; }\n.vlg-btn { padding: 4px 9px; font: inherit; font-size: 11px; color: #111; cursor: pointer; background: #fff; border: 1px solid #d6d6d6; border-radius: 6px; }\n.vlg-btn:hover { background: #f6f6f6; border-color: #9a9a9a; }\n.vlg-btn[disabled] { opacity: .4; cursor: default; }\n.vlg-btn--primary { color: #fff; background: #111; border-color: #111; }\n.vlg-btn--danger { color: #b3261e; background: #fff; border-color: #c0392b; }\n.vlg-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; color: #333; cursor: pointer; background: #fff; border: 1px solid #d6d6d6; border-radius: 6px; }\n.vlg-iconbtn:hover { background: #f2f2f2; border-color: #9a9a9a; }\n.vlg-iconbtn[disabled] { opacity: .35; cursor: default; }\n.vlg-iconbtn--primary { color: #fff; background: #111; border-color: #111; }\n.vlg-iconbtn--primary:hover { background: #2a2a2a; border-color: #2a2a2a; }\n.vlg-error { margin: 8px 14px 0; padding: 8px 10px; font-size: 12px; color: #a21818; background: #fdecec; border: 1px solid #f0b4b4; border-radius: 6px; }\n.vlg-notice { margin: 8px 14px 0; padding: 8px 10px; font-size: 12px; color: #23612a; background: #eef7ee; border: 1px solid #bfe0bf; border-radius: 6px; }\n.vlg-canvas { position: relative; flex: 1; min-height: 0; background: #fff; }\n.vlg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; font-size: 13px; color: #666; text-align: center; }\n.vlg-empty h2 { margin: 0; font-size: 15px; color: #111; }\n.vlg-node { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: 260px; height: 210px; padding: 10px 12px 8px; overflow: hidden; font-size: 12px; color: #111; background: #fff; border: 1px solid #d6d6d6; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); transition: opacity .15s ease, box-shadow .15s ease; }\n.vlg-node--dim { opacity: .2; }\n.vlg-node--hit { border-color: #111; box-shadow: 0 0 0 2px rgba(17, 17, 17, .14), 0 2px 8px rgba(0, 0, 0, .06); }\n.vlg-node--orphan { border-style: dashed; opacity: .72; }\n.vlg-handle { width: 6px; height: 6px; background: #c4c4c4; border: none; }\n.vlg-node__turn { margin-bottom: 3px; font-size: 10px; letter-spacing: .06em; color: #8a8a8a; }\n.vlg-node__hit { position: absolute; top: 6px; right: 8px; font-size: 10px; color: #8a8a8a; }\n.vlg-node__q { display: -webkit-box; overflow: hidden; font-weight: 600; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }\n.vlg-node__a { display: -webkit-box; margin-top: 5px; overflow: hidden; line-height: 1.35; color: #444; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }\n.vlg-node__a--pending { font-style: italic; color: #9a9a9a; }\n.vlg-node__foot { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; }\n.vlg-node__sessions { display: flex; align-items: center; gap: 4px; margin-top: 6px; }\n.vlg-node__close { position: absolute; top: 4px; right: 6px; padding: 1px 6px; font-size: 10px; }\n.vlg-mark { padding: 0 1px; color: #111; background: #fff2a8; border-radius: 2px; }\n.vlg-chip { padding: 1px 6px; font-size: 10px; color: #555; background: #f0f0f0; border-radius: 999px; }\n.vlg-chip--warn { color: #a21818; background: #fdecec; }\n.vlg-chip--session { cursor: pointer; background: #fff; border: 1px solid #d6d6d6; }\n.vlg-chip--session[data-on="true"] { font-weight: 600; color: #111; border-color: #111; }\n.vlg-modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .16); }\n.vlg-detail { display: flex; flex-direction: column; width: min(1100px, 78vw); height: min(820px, 78vh); max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: hidden; color: #111; background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, .24); }\n.vlg-detail__head { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 9px 12px; background: #fff; border-bottom: 1px solid #ececec; }\n.vlg-detail__meta { margin-right: auto; font-size: 10px; letter-spacing: .04em; color: #8a8a8a; }\n.vlg-detail__body { flex: 1 1 auto; padding: 12px 14px; overflow: auto; }\n.vlg-detail__sep { margin: 12px 0; border: none; border-top: 1px solid #ececec; }\n.vlg-md { font-size: 12.5px; line-height: 1.6; color: #222; word-break: break-word; }\n.vlg-md > :first-child { margin-top: 0; }\n.vlg-md h1, .vlg-md h2, .vlg-md h3, .vlg-md h4 { margin: 10px 0 6px; font-size: 13px; line-height: 1.4; color: #111; }\n.vlg-md p { margin: 0 0 8px; }\n.vlg-md ul, .vlg-md ol { margin: 0 0 8px; padding-left: 20px; }\n.vlg-md li { margin: 2px 0; }\n.vlg-md code { padding: 1px 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; background: #f3f3f3; border-radius: 4px; }\n.vlg-md pre { padding: 10px; overflow: auto; background: #f6f6f6; border: 1px solid #ececec; border-radius: 8px; }\n.vlg-md pre code { padding: 0; background: none; }\n.vlg-md blockquote { margin: 0 0 8px; padding: 2px 10px; color: #555; border-left: 3px solid #d6d6d6; }\n.vlg-md table { margin: 0 0 8px; border-collapse: collapse; }\n.vlg-md th, .vlg-md td { padding: 3px 8px; font-size: 11.5px; border: 1px solid #e4e4e4; }\n.vlg-md a { color: #1a56c4; }\n.vlg-pop { position: absolute; top: 52px; right: 14px; z-index: 20; display: flex; flex-direction: column; gap: 8px; width: 280px; padding: 12px; color: #111; background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .12); }\n.vlg-pop label { font-size: 11px; color: #777; }\n.vlg-flow .react-flow__attribution { display: none; }\n';
+
 // client/index.jsx
 var h2 = import_react3.default.createElement;
 var PANEL_ID = "dsh-session-graph";
 var LABEL = "\u4F1A\u8BDD\u56FE\u8C31";
+var reason = (cause) => String(cause?.message ?? cause);
 async function call(method, payload = {}) {
   const url = new URL(`dsh-session-graph/api/${method}`, document.baseURI);
-  const res = await fetch(url.href, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload)
-  });
+  const res = await fetch(url.href, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
   const body = await res.json().catch(() => null);
-  if (body === null || body.ok !== true) {
-    throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
-  }
+  if (body?.ok !== true) throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
   return body.value;
 }
 function service(ctx, name) {
@@ -13185,335 +13183,116 @@ function service(ctx, name) {
 }
 function openSession(ctx, sessionId) {
   const nav = service(ctx, "uiWorkspace");
-  if (nav === void 0 || typeof nav.openSession !== "function") {
-    return "\u627E\u4E0D\u5230 uiWorkspace \u670D\u52A1\uFF0C\u65E0\u6CD5\u6253\u5F00\u4F1A\u8BDD";
-  }
+  if (typeof nav?.openSession !== "function") return "\u627E\u4E0D\u5230 uiWorkspace \u670D\u52A1\uFF0C\u65E0\u6CD5\u6253\u5F00\u4F1A\u8BDD";
   try {
     nav.openSession(sessionId);
     return null;
   } catch (cause) {
-    return String(cause?.message ?? cause);
+    return reason(cause);
   }
 }
 function scrollToTurn(turn) {
-  if (typeof document === "undefined" || !Number.isFinite(turn)) return;
+  if (!Number.isFinite(turn)) return;
   const attempt = (left) => {
     const row = document.querySelector(`[data-chat-turn="${turn}"]`);
-    if (row !== null) {
-      row.scrollIntoView({ block: "center", behavior: "smooth" });
-      return;
-    }
+    if (row !== null) return row.scrollIntoView({ block: "center", behavior: "smooth" });
     if (left > 0) setTimeout(() => attempt(left - 1), 150);
   };
   setTimeout(() => attempt(6), 120);
 }
-function renderMarkdown(text2) {
+function renderMarkdown(value2) {
   try {
-    return purify_default.sanitize(O.parse(String(text2 ?? ""), { async: false }));
+    return purify_default.sanitize(O.parse(String(value2 ?? ""), { async: false }));
   } catch {
     return null;
   }
 }
 function highlightHtml(html2, query) {
-  if (html2 === null || html2 === "") return html2;
   const needle = String(query ?? "").trim().toLowerCase();
-  if (needle === "") return html2;
+  if (html2 === null || html2 === "" || needle === "") return html2;
   const doc = document.implementation.createHTMLDocument("");
   const root2 = doc.createElement("div");
   root2.innerHTML = html2;
-  const targets = [];
-  const collect = (element) => {
-    for (const child of Array.from(element.childNodes)) {
-      if (child.nodeType === 3) targets.push(child);
-      else if (child.nodeType === 1) collect(child);
-    }
-  };
-  collect(root2);
-  const matched = targets.filter((node) => node.nodeValue.toLowerCase().includes(needle));
-  for (const node of matched) {
+  const hits = (element) => [...element.childNodes].flatMap(
+    (child) => child.nodeType === 1 ? hits(child) : child.nodeType === 3 && child.nodeValue.toLowerCase().includes(needle) ? [child] : []
+  );
+  for (const node of hits(root2)) {
     const text2 = node.nodeValue;
     const lower2 = text2.toLowerCase();
     const frag = doc.createDocumentFragment();
-    let at2 = lower2.indexOf(needle);
-    let index2 = 0;
-    while (at2 !== -1) {
-      if (at2 > index2) frag.appendChild(doc.createTextNode(text2.slice(index2, at2)));
+    let end = 0;
+    for (let at2 = lower2.indexOf(needle); at2 !== -1; at2 = lower2.indexOf(needle, end)) {
+      if (at2 > end) frag.append(text2.slice(end, at2));
       const mark = doc.createElement("mark");
       mark.className = "vlg-mark";
       mark.textContent = text2.slice(at2, at2 + needle.length);
-      frag.appendChild(mark);
-      index2 = at2 + needle.length;
-      at2 = lower2.indexOf(needle, index2);
+      frag.append(mark);
+      end = at2 + needle.length;
     }
-    if (index2 < text2.length) frag.appendChild(doc.createTextNode(text2.slice(index2)));
+    if (end < text2.length) frag.append(text2.slice(end));
     node.parentNode.replaceChild(frag, node);
   }
   return root2.innerHTML;
 }
-var OUR_CSS = `
-.vlg-root { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #ffffff; color: #111111; }
-.vlg-head { position: relative; z-index: 10; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #ffffff; border-bottom: 1px solid #e4e4e4; box-shadow: 0 2px 6px rgba(0, 0, 0, .06); flex-wrap: wrap; }
-.vlg-title { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: #111111; }
-.vlg-spacer { flex: 1; }
-.vlg-select, .vlg-input { background: #ffffff; color: #111111; border: 1px solid #d6d6d6; border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 12px; }
-.vlg-search { flex: 1 1 220px; min-width: 160px; max-width: 520px; background: #ffffff; color: #111111; border: 1px solid #d6d6d6; border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 12px; outline: none; }
-.vlg-search:focus { border-color: #111111; box-shadow: 0 0 0 2px rgba(17, 17, 17, .08); }
-.vlg-sessions { display: flex; align-items: center; gap: 6px; }
-.vlg-sessions__label { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; }
-.vlg-btn { background: #ffffff; color: #111111; border: 1px solid #d6d6d6; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 11px; cursor: pointer; }
-.vlg-btn:hover { border-color: #9a9a9a; background: #f6f6f6; }
-.vlg-btn[disabled] { opacity: .4; cursor: default; }
-.vlg-btn--primary { background: #111111; border-color: #111111; color: #ffffff; }
-.vlg-btn--danger { background: #ffffff; border-color: #c0392b; color: #b3261e; }
-.vlg-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid #d6d6d6; background: #ffffff; color: #333333; cursor: pointer; }
-.vlg-iconbtn:hover { background: #f2f2f2; border-color: #9a9a9a; }
-.vlg-iconbtn[disabled] { opacity: .35; cursor: default; }
-.vlg-iconbtn--primary { background: #111111; border-color: #111111; color: #ffffff; }
-.vlg-iconbtn--primary:hover { background: #2a2a2a; border-color: #2a2a2a; }
-.vlg-error { margin: 8px 14px 0; padding: 8px 10px; border-radius: 6px; background: #fdecec; border: 1px solid #f0b4b4; color: #a21818; font-size: 12px; }
-.vlg-notice { margin: 8px 14px 0; padding: 8px 10px; border-radius: 6px; background: #eef7ee; border: 1px solid #bfe0bf; color: #23612a; font-size: 12px; }
-.vlg-canvas { flex: 1; min-height: 0; position: relative; background: #ffffff; }
-.vlg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #666666; font-size: 13px; text-align: center; padding: 24px; }
-.vlg-empty h2 { font-size: 15px; color: #111111; margin: 0; }
-.vlg-node { position: relative; box-sizing: border-box; width: 260px; height: 210px; display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; border: 1px solid #d6d6d6; background: #ffffff; padding: 10px 12px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); font-size: 12px; color: #111111; transition: opacity .15s ease, box-shadow .15s ease; }
-.vlg-node--dim { opacity: .2; }
-.vlg-node--hit { border-color: #111111; box-shadow: 0 0 0 2px rgba(17, 17, 17, .14), 0 2px 8px rgba(0, 0, 0, .06); }
-.vlg-node--orphan { border-style: dashed; opacity: .72; }
-.vlg-handle { width: 6px; height: 6px; background: #c4c4c4; border: none; }
-.vlg-node__turn { font-size: 10px; letter-spacing: .06em; color: #8a8a8a; margin-bottom: 3px; }
-.vlg-node__hit { position: absolute; top: 6px; right: 8px; font-size: 10px; color: #8a8a8a; }
-.vlg-node__q { font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.vlg-node__a { margin-top: 5px; line-height: 1.35; color: #444444; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.vlg-node__a--pending { font-style: italic; color: #9a9a9a; }
-.vlg-node__foot { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; }
-.vlg-node__sessions { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
-.vlg-mark { background: #fff2a8; color: #111111; padding: 0 1px; border-radius: 2px; }
-.vlg-chip { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #f0f0f0; color: #555555; }
-.vlg-chip--warn { background: #fdecec; color: #a21818; }
-.vlg-chip--session { cursor: pointer; background: #ffffff; border: 1px solid #d6d6d6; }
-.vlg-chip--session[data-on="true"] { border-color: #111111; color: #111111; font-weight: 600; }
-.vlg-modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .16); }
-.vlg-detail { width: min(1100px, 78vw); height: min(820px, 78vh); max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 18px 48px rgba(0, 0, 0, .24); color: #111111; }
-.vlg-detail__head { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 1px solid #ececec; background: #ffffff; }
-.vlg-detail__meta { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; margin-right: auto; }
-.vlg-detail__body { flex: 1 1 auto; overflow: auto; padding: 12px 14px; }
-.vlg-detail__sep { border: none; border-top: 1px solid #ececec; margin: 12px 0; }
-.vlg-node__close { position: absolute; top: 4px; right: 6px; padding: 1px 6px; font-size: 10px; }
-.vlg-md { font-size: 12.5px; line-height: 1.6; color: #222222; word-break: break-word; }
-.vlg-md > :first-child { margin-top: 0; }
-.vlg-md h1, .vlg-md h2, .vlg-md h3, .vlg-md h4 { margin: 10px 0 6px; font-size: 13px; line-height: 1.4; color: #111111; }
-.vlg-md p { margin: 0 0 8px; }
-.vlg-md ul, .vlg-md ol { margin: 0 0 8px; padding-left: 20px; }
-.vlg-md li { margin: 2px 0; }
-.vlg-md code { background: #f3f3f3; padding: 1px 4px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
-.vlg-md pre { background: #f6f6f6; border: 1px solid #ececec; border-radius: 8px; padding: 10px; overflow: auto; }
-.vlg-md pre code { background: none; padding: 0; }
-.vlg-md blockquote { margin: 0 0 8px; padding: 2px 10px; border-left: 3px solid #d6d6d6; color: #555555; }
-.vlg-md table { border-collapse: collapse; margin: 0 0 8px; }
-.vlg-md th, .vlg-md td { border: 1px solid #e4e4e4; padding: 3px 8px; font-size: 11.5px; }
-.vlg-md a { color: #1a56c4; }
-.vlg-pop { position: absolute; top: 52px; right: 14px; z-index: 20; width: 280px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 10px 30px rgba(0, 0, 0, .12); color: #111111; }
-.vlg-pop label { font-size: 11px; color: #777777; }
-.vlg-flow .react-flow__attribution { display: none; }
-`;
 function injectCss() {
   if (typeof document === "undefined") return;
-  const existing = document.getElementById("dsh-session-graph-css");
-  if (existing !== null) existing.remove();
+  document.getElementById("dsh-session-graph-css")?.remove();
   const style2 = document.createElement("style");
   style2.id = "dsh-session-graph-css";
-  style2.textContent = `${style_default}${OUR_CSS}`;
+  style2.textContent = `${style_default}${panel_default}`;
   document.head.appendChild(style2);
-  return () => {
-    const node = document.getElementById("dsh-session-graph-css");
-    if (node !== null) node.remove();
-  };
+  return () => document.getElementById("dsh-session-graph-css")?.remove();
 }
 var ICON = {
-  jump: h2("g", null, h2("path", { d: "M7 17 17 7" }), h2("path", { d: "M9 7h8v8" })),
-  fork: h2(
-    "g",
-    null,
-    h2("circle", { cx: 6, cy: 5, r: 2 }),
-    h2("circle", { cx: 6, cy: 19, r: 2 }),
-    h2("circle", { cx: 18, cy: 7, r: 2 }),
-    h2("path", { d: "M6 7v10" }),
-    h2("path", { d: "M18 9v1a4 4 0 0 1-4 4H9" })
-  ),
-  close: h2("g", null, h2("path", { d: "M6 6l12 12" }), h2("path", { d: "M18 6 6 18" }))
+  jump: /* @__PURE__ */ h2("g", null, /* @__PURE__ */ h2("path", { d: "M7 17 17 7" }), /* @__PURE__ */ h2("path", { d: "M9 7h8v8" })),
+  fork: /* @__PURE__ */ h2("g", null, /* @__PURE__ */ h2("circle", { cx: 6, cy: 5, r: 2 }), /* @__PURE__ */ h2("circle", { cx: 6, cy: 19, r: 2 }), /* @__PURE__ */ h2("circle", { cx: 18, cy: 7, r: 2 }), /* @__PURE__ */ h2("path", { d: "M6 7v10" }), /* @__PURE__ */ h2("path", { d: "M18 9v1a4 4 0 0 1-4 4H9" })),
+  close: /* @__PURE__ */ h2("g", null, /* @__PURE__ */ h2("path", { d: "M6 6l12 12" }), /* @__PURE__ */ h2("path", { d: "M18 6 6 18" }))
 };
-function IconButton({ label, icon, onClick, disabled = false, primary = false }) {
-  return h2(
-    "button",
-    {
-      type: "button",
-      className: `vlg-iconbtn${primary ? " vlg-iconbtn--primary" : ""}`,
-      title: label,
-      "aria-label": label,
-      disabled,
-      onClick
-    },
-    h2(
-      "svg",
-      {
-        width: 14,
-        height: 14,
-        viewBox: "0 0 24 24",
-        fill: "none",
-        stroke: "currentColor",
-        strokeWidth: 1.8,
-        strokeLinecap: "round",
-        strokeLinejoin: "round"
-      },
-      icon
-    )
-  );
-}
+var Btn = ({ primary = false, danger = false, ...rest }) => /* @__PURE__ */ h2("button", { type: "button", className: `vlg-btn${primary ? " vlg-btn--primary" : ""}${danger ? " vlg-btn--danger" : ""}`, ...rest });
+var IconButton = ({ label, icon, onClick, disabled = false, primary = false }) => /* @__PURE__ */ h2("button", { type: "button", className: `vlg-iconbtn${primary ? " vlg-iconbtn--primary" : ""}`, title: label, "aria-label": label, disabled, onClick }, /* @__PURE__ */ h2("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" }, icon));
 function Marked({ text: text2, query }) {
-  if (query === "" || text2 === "") return text2;
+  const needle = String(query ?? "").toLowerCase();
+  if (needle === "" || text2 === "") return text2;
   const lower2 = text2.toLowerCase();
-  const needle = query.toLowerCase();
-  let at2 = lower2.indexOf(needle);
-  if (at2 === -1) return text2;
   const parts = [];
-  let index2 = 0;
-  while (at2 !== -1) {
-    if (at2 > index2) parts.push(text2.slice(index2, at2));
-    parts.push(h2("mark", { key: `m${parts.length}`, className: "vlg-mark" }, text2.slice(at2, at2 + needle.length)));
-    index2 = at2 + needle.length;
-    at2 = lower2.indexOf(needle, index2);
+  let end = 0;
+  for (let at2 = lower2.indexOf(needle); at2 !== -1; at2 = lower2.indexOf(needle, end)) {
+    parts.push(text2.slice(end, at2), /* @__PURE__ */ h2("mark", { key: parts.length, className: "vlg-mark" }, text2.slice(at2, at2 + needle.length)));
+    end = at2 + needle.length;
   }
-  if (index2 < text2.length) parts.push(text2.slice(index2));
+  parts.push(text2.slice(end));
   return parts;
 }
 function TurnNode({ data }) {
-  const node = data.node;
-  const dim = data.dim === true;
-  const hit = data.hit === true;
-  const query = data.query ?? "";
+  const { node, query = "", dim, hit, hitIndex, hitTotal, open, onOpen, onOpenSession, onFork, onOpenDetail, onCloseDetail } = data;
   const owner = node.liveSessionIds[0];
-  const className = `vlg-node${node.orphan ? " vlg-node--orphan" : ""}${dim ? " vlg-node--dim" : ""}${hit ? " vlg-node--hit" : ""}`;
-  return h2(
-    "div",
-    {
-      className,
-      // 卡片底色跟着所属会话走，分叉后换色。
-      style: node.bg === void 0 ? void 0 : { background: node.bg },
-      onClick: (event) => data.onOpenDetail(node, event)
-    },
-    h2(Handle, { id: "t", type: "target", position: Position.Top, className: "vlg-handle" }),
-    h2(Handle, { id: "b", type: "source", position: Position.Bottom, className: "vlg-handle" }),
-    // 详情打开时，右上角让位给「关闭」。
-    data.open === true ? h2(
-      "button",
-      {
-        type: "button",
-        className: "vlg-btn vlg-node__close nodrag nopan",
-        title: "\u5173\u95ED\u8BE6\u60C5",
-        onPointerDown: (event) => {
-          event.stopPropagation();
-        },
-        onClick: (event) => {
-          event.stopPropagation();
-          data.onCloseDetail();
-        }
-      },
-      "\u5173\u95ED"
-    ) : hit && data.hitTotal > 1 ? h2("span", { className: "vlg-node__hit" }, `${data.hitIndex}/${data.hitTotal}`) : null,
-    h2("div", { className: "vlg-node__turn" }, `\u7B2C ${node.turn} \u8F6E`),
-    h2("div", { className: "vlg-node__q" }, node.q !== "" ? h2(Marked, { text: node.q, query }) : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"),
-    node.a !== "" ? h2("div", { className: "vlg-node__a" }, h2(Marked, { text: node.a, query })) : h2("div", { className: "vlg-node__a vlg-node__a--pending" }, "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09"),
-    h2(
-      "div",
-      { className: "vlg-node__foot" },
-      node.sessionIds.length > 1 ? h2("span", { className: "vlg-chip" }, `${node.sessionIds.length} \u4E2A\u4F1A\u8BDD`) : null,
-      node.orphan ? h2("span", { className: "vlg-chip vlg-chip--warn" }, "\u5B64\u513F") : null,
-      h2("span", { className: "vlg-spacer" }),
-      h2(
-        "button",
-        {
-          type: "button",
-          className: "vlg-btn nodrag nopan",
-          disabled: owner === void 0,
-          title: owner === void 0 ? "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF08\u5B64\u513F\u8282\u70B9\uFF09" : "\u5728\u4F1A\u8BDD\u91CC\u8DF3\u5230\u8FD9\u4E00\u8F6E",
-          onPointerDown: (event) => {
-            event.stopPropagation();
-          },
-          onClick: (event) => {
-            event.stopPropagation();
-            data.onOpen(node);
-          }
-        },
-        "\u8DF3\u8F6C"
-      ),
-      h2(
-        "button",
-        {
-          type: "button",
-          className: "vlg-btn nodrag nopan",
-          disabled: node.endSeq === null || owner === void 0,
-          onPointerDown: (event) => {
-            event.stopPropagation();
-          },
-          title: node.endSeq === null ? "\u8FD9\u4E00\u8F6E\u8FD8\u6CA1\u7ED3\u675F\uFF0C\u4E0D\u80FD\u5206\u53C9" : "\u4ECE\u8FD9\u4E00\u8F6E\u7684\u56DE\u7B54\u5904\u5206\u53C9",
-          onClick: (event) => {
-            event.stopPropagation();
-            data.onFork(node);
-          }
-        },
-        "\u5206\u53C9"
-      )
-    ),
-    // 一个节点被多个会话共享时，给出「主 / 分支」快捷入口。
-    node.liveSessionIds.length > 1 ? h2(
-      "div",
-      { className: "vlg-node__sessions" },
-      node.liveSessionIds.map(
-        (sessionId, index2) => h2(
-          "button",
-          {
-            key: sessionId,
-            type: "button",
-            className: "vlg-chip vlg-chip--session nodrag nopan",
-            title: sessionId,
-            onPointerDown: (event) => {
-              event.stopPropagation();
-            },
-            onClick: (event) => {
-              event.stopPropagation();
-              data.onOpenSession(node, sessionId);
-            }
-          },
-          index2 === 0 ? "\u4E3B" : `\u5206\u652F${index2 - 1}`
-        )
-      )
-    ) : null
-  );
+  const cls = `vlg-node${node.orphan ? " vlg-node--orphan" : ""}${dim ? " vlg-node--dim" : ""}${hit ? " vlg-node--hit" : ""}`;
+  const press = (run) => (event) => {
+    event.stopPropagation();
+    run();
+  };
+  const action = (label, title, disabled, run) => /* @__PURE__ */ h2("button", { key: label, type: "button", className: "vlg-btn nodrag nopan", title, disabled, onPointerDown: (event) => event.stopPropagation(), onClick: press(run) }, label);
+  return /* @__PURE__ */ h2("div", { className: cls, style: node.bg === void 0 ? void 0 : { background: node.bg }, onClick: (event) => onOpenDetail(node, event) }, /* @__PURE__ */ h2(Handle, { id: "t", type: "target", position: Position.Top, className: "vlg-handle" }), /* @__PURE__ */ h2(Handle, { id: "b", type: "source", position: Position.Bottom, className: "vlg-handle" }), open ? /* @__PURE__ */ h2("button", { type: "button", className: "vlg-btn vlg-node__close nodrag nopan", title: "\u5173\u95ED\u8BE6\u60C5", onPointerDown: (event) => event.stopPropagation(), onClick: press(onCloseDetail) }, "\u5173\u95ED") : hit && hitTotal > 1 ? /* @__PURE__ */ h2("span", { className: "vlg-node__hit" }, `${hitIndex}/${hitTotal}`) : null, /* @__PURE__ */ h2("div", { className: "vlg-node__turn" }, "\u7B2C ", node.turn, " \u8F6E"), /* @__PURE__ */ h2("div", { className: "vlg-node__q" }, node.q !== "" ? /* @__PURE__ */ h2(Marked, { text: node.q, query }) : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"), node.a !== "" ? /* @__PURE__ */ h2("div", { className: "vlg-node__a" }, /* @__PURE__ */ h2(Marked, { text: node.a, query })) : /* @__PURE__ */ h2("div", { className: "vlg-node__a vlg-node__a--pending" }, "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09"), /* @__PURE__ */ h2("div", { className: "vlg-node__foot" }, node.sessionIds.length > 1 ? /* @__PURE__ */ h2("span", { className: "vlg-chip" }, `${node.sessionIds.length} \u4E2A\u4F1A\u8BDD`) : null, node.orphan ? /* @__PURE__ */ h2("span", { className: "vlg-chip vlg-chip--warn" }, "\u5B64\u513F") : null, /* @__PURE__ */ h2("span", { className: "vlg-spacer" }), action("\u8DF3\u8F6C", owner === void 0 ? "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF08\u5B64\u513F\u8282\u70B9\uFF09" : "\u5728\u4F1A\u8BDD\u91CC\u8DF3\u5230\u8FD9\u4E00\u8F6E", owner === void 0, () => onOpen(node)), action("\u5206\u53C9", node.endSeq === null ? "\u8FD9\u4E00\u8F6E\u8FD8\u6CA1\u7ED3\u675F\uFF0C\u4E0D\u80FD\u5206\u53C9" : "\u4ECE\u8FD9\u4E00\u8F6E\u7684\u56DE\u7B54\u5904\u5206\u53C9", node.endSeq === null || owner === void 0, () => onFork(node))), node.liveSessionIds.length > 1 ? /* @__PURE__ */ h2("div", { className: "vlg-node__sessions" }, node.liveSessionIds.map((sessionId, index2) => /* @__PURE__ */ h2("button", { key: sessionId, type: "button", className: "vlg-chip vlg-chip--session nodrag nopan", title: sessionId, onPointerDown: (event) => event.stopPropagation(), onClick: press(() => onOpenSession(node, sessionId)) }, index2 === 0 ? "\u4E3B" : `\u5206\u652F${index2 - 1}`))) : null);
 }
 var NODE_TYPES = { turn: TurnNode };
-function SidebarIcon({ size = 18 }) {
-  return h2(
-    "svg",
-    { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6 },
-    h2("circle", { cx: 12, cy: 4.5, r: 2.2 }),
-    h2("circle", { cx: 12, cy: 12, r: 2.2 }),
-    h2("circle", { cx: 5.5, cy: 19.5, r: 2.2 }),
-    h2("circle", { cx: 18.5, cy: 19.5, r: 2.2 }),
-    h2("path", { d: "M12 6.7v3.1" }),
-    h2("path", { d: "M10.2 14 6.8 17.6" }),
-    h2("path", { d: "M13.8 14 17.2 17.6" })
-  );
+var SidebarIcon = ({ size = 18 }) => /* @__PURE__ */ h2("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6 }, /* @__PURE__ */ h2("circle", { cx: 12, cy: 4.5, r: 2.2 }), /* @__PURE__ */ h2("circle", { cx: 12, cy: 12, r: 2.2 }), /* @__PURE__ */ h2("circle", { cx: 5.5, cy: 19.5, r: 2.2 }), /* @__PURE__ */ h2("circle", { cx: 18.5, cy: 19.5, r: 2.2 }), /* @__PURE__ */ h2("path", { d: "M12 6.7v3.1" }), /* @__PURE__ */ h2("path", { d: "M10.2 14 6.8 17.6" }), /* @__PURE__ */ h2("path", { d: "M13.8 14 17.2 17.6" }));
+function DetailModal({ node, query, onOpen, onFork, onClose }) {
+  const body = (value2, fallback, style2) => {
+    const html2 = highlightHtml(renderMarkdown(value2), query);
+    return value2 !== "" && html2 !== null ? /* @__PURE__ */ h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: html2 } }) : /* @__PURE__ */ h2("div", { className: "vlg-md", style: style2 }, /* @__PURE__ */ h2(Marked, { text: value2 !== "" ? value2 : fallback, query }));
+  };
+  return /* @__PURE__ */ h2("div", { className: "vlg-modal", onClick: (event) => {
+    if (event.target === event.currentTarget) onClose();
+  } }, /* @__PURE__ */ h2("div", { className: "vlg-detail" }, /* @__PURE__ */ h2("div", { className: "vlg-detail__head" }, /* @__PURE__ */ h2("span", { className: "vlg-detail__meta" }, `\u7B2C ${node.turn} \u8F6E \xB7 ${node.sessionIds.length} \u4E2A\u4F1A\u8BDD${node.orphan ? " \xB7 \u5B64\u513F" : ""}`), /* @__PURE__ */ h2(IconButton, { label: "\u8DF3\u8F6C", icon: ICON.jump, primary: true, onClick: () => onOpen(node) }), /* @__PURE__ */ h2(IconButton, { label: "\u5206\u53C9", icon: ICON.fork, disabled: node.endSeq === null || node.liveSessionIds.length === 0, onClick: () => onFork(node) }), /* @__PURE__ */ h2(IconButton, { label: "\u5173\u95ED\uFF08Esc\uFF09", icon: ICON.close, onClick: onClose })), /* @__PURE__ */ h2("div", { className: "vlg-detail__body" }, body(node.q, "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09", { whiteSpace: "pre-wrap" }), /* @__PURE__ */ h2("hr", { className: "vlg-detail__sep" }), body(node.a, "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09", { whiteSpace: "pre-wrap", color: "#333333" }))));
 }
 function App({ ctx }) {
-  const [boot, setBoot] = (0, import_react3.useState)(null);
   const [pages, setPages] = (0, import_react3.useState)([]);
   const [workspaces, setWorkspaces] = (0, import_react3.useState)([]);
   const [selection2, setSelection] = (0, import_react3.useState)(null);
   const [graph, setGraph] = (0, import_react3.useState)(null);
   const [loading, setLoading] = (0, import_react3.useState)(true);
   const [busy, setBusy] = (0, import_react3.useState)(false);
-  const [deleteArm, setDeleteArm] = (0, import_react3.useState)(false);
-  const [pruneArm, setPruneArm] = (0, import_react3.useState)(false);
+  const [armed, setArmed] = (0, import_react3.useState)("");
   const [notice, setNotice] = (0, import_react3.useState)(null);
   const [error, setError] = (0, import_react3.useState)(null);
   const [showCreate, setShowCreate] = (0, import_react3.useState)(false);
@@ -13521,16 +13300,29 @@ function App({ ctx }) {
   const [sessionFilter, setSessionFilter] = (0, import_react3.useState)(null);
   const [detail, setDetail] = (0, import_react3.useState)(null);
   const [hitIndex, setHitIndex] = (0, import_react3.useState)(0);
+  const [draft, setDraft] = (0, import_react3.useState)({ workspacePath: "", title: "" });
   const searchRef = (0, import_react3.useRef)(null);
   const flowRef = (0, import_react3.useRef)(null);
-  const actionLock = (0, import_react3.useRef)(false);
-  const [draft, setDraft] = (0, import_react3.useState)({ workspacePath: "", title: "" });
+  const lock = (0, import_react3.useRef)(false);
+  const run = (0, import_react3.useCallback)(async (work) => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (cause) {
+      setError(reason(cause));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }, []);
   const loadBoot = (0, import_react3.useCallback)(async () => {
     const data = await call("boot");
-    setBoot(data);
     setWorkspaces(data.workspaces ?? []);
     setPages(data.pages ?? []);
-    return data;
+    return data.pages ?? [];
   }, []);
   const loadPage = (0, import_react3.useCallback)(async (target) => {
     const data = await call("page", { workspacePath: target.workspacePath, pageId: target.pageId });
@@ -13541,32 +13333,27 @@ function App({ ctx }) {
     setLoading(true);
     setError(null);
     try {
-      const data = await loadBoot();
-      const all = data.pages ?? [];
-      const current = all.find(
-        (page) => selection2 !== null && page.id === selection2.pageId && page.workspacePath === selection2.workspacePath
-      );
-      const next = current ?? all[0] ?? null;
-      if (next !== null) {
-        await loadPage({ workspacePath: next.workspacePath, pageId: next.id });
-      } else {
+      const all = await loadBoot();
+      const keep = all.find((page) => page.id === selection2?.pageId && page.workspacePath === selection2?.workspacePath);
+      const next = keep ?? all[0];
+      if (next === void 0) {
         setSelection(null);
         setGraph(null);
+        return;
       }
+      await loadPage({ workspacePath: next.workspacePath, pageId: next.id });
     } catch (cause) {
-      setError(String(cause?.message ?? cause));
+      setError(reason(cause));
     } finally {
       setLoading(false);
     }
   }, [loadBoot, loadPage, selection2]);
   (0, import_react3.useEffect)(() => {
-    injectCss();
     void refresh();
   }, []);
   const onSelect = (0, import_react3.useCallback)(
     async (value2) => {
-      setDeleteArm(false);
-      setPruneArm(false);
+      setArmed("");
       setNotice(null);
       if (value2 === "") {
         setSelection(null);
@@ -13579,7 +13366,7 @@ function App({ ctx }) {
       try {
         await loadPage({ workspacePath, pageId });
       } catch (cause) {
-        setError(String(cause?.message ?? cause));
+        setError(reason(cause));
       } finally {
         setLoading(false);
       }
@@ -13587,209 +13374,125 @@ function App({ ctx }) {
     [loadPage]
   );
   const onCreate = (0, import_react3.useCallback)(async () => {
-    if (actionLock.current) return;
-    actionLock.current = true;
     const workspacePath = draft.workspacePath !== "" ? draft.workspacePath : workspaces[0]?.path ?? "";
     if (workspacePath === "") return;
-    setBusy(true);
-    setError(null);
-    try {
+    await run(async () => {
       const created = await call("create", { workspacePath, title: draft.title });
       setShowCreate(false);
       setDraft({ workspacePath, title: "" });
       await loadBoot();
       await loadPage({ workspacePath: created.page.workspacePath, pageId: created.page.id });
       openSession(ctx, created.sessionId);
-    } catch (cause) {
-      setError(String(cause?.message ?? cause));
-    } finally {
-      actionLock.current = false;
-      setBusy(false);
-    }
-  }, [ctx, draft, loadBoot, loadPage, workspaces]);
+    });
+  }, [ctx, draft, loadBoot, loadPage, run, workspaces]);
   const onDelete = (0, import_react3.useCallback)(async () => {
-    if (selection2 === null || actionLock.current) return;
-    if (!deleteArm) {
-      setDeleteArm(true);
-      return;
-    }
-    actionLock.current = true;
-    setDeleteArm(false);
-    setBusy(true);
-    setError(null);
-    try {
+    if (selection2 === null) return;
+    if (armed !== "delete") return setArmed("delete");
+    await run(async () => {
+      setArmed("");
       await call("delete", { workspacePath: selection2.workspacePath, pageId: selection2.pageId });
       setSelection(null);
       setGraph(null);
       await refresh();
-    } catch (cause) {
-      setError(String(cause?.message ?? cause));
-    } finally {
-      actionLock.current = false;
-      setBusy(false);
-    }
-  }, [deleteArm, refresh, selection2]);
+    });
+  }, [armed, refresh, run, selection2]);
   const onPrune = (0, import_react3.useCallback)(async () => {
-    if (selection2 === null || actionLock.current) return;
-    if (!pruneArm) {
-      setPruneArm(true);
-      return;
-    }
-    actionLock.current = true;
-    setPruneArm(false);
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
+    if (selection2 === null) return;
+    if (armed !== "prune") return setArmed("prune");
+    await run(async () => {
+      setArmed("");
+      setNotice(null);
       const result = await call("prune", { workspacePath: selection2.workspacePath, pageId: selection2.pageId });
-      setNotice(
-        result.removed.length > 0 ? `\u5DF2\u6E05\u7406 ${result.removed.length} \u4E2A\u5931\u6548\u4F1A\u8BDD` : "\u6CA1\u6709\u5931\u6548\u4F1A\u8BDD"
-      );
+      setNotice(result.removed.length > 0 ? `\u5DF2\u6E05\u7406 ${result.removed.length} \u4E2A\u5931\u6548\u4F1A\u8BDD` : "\u6CA1\u6709\u5931\u6548\u4F1A\u8BDD");
       await refresh();
-    } catch (cause) {
-      setError(String(cause?.message ?? cause));
-    } finally {
-      actionLock.current = false;
-      setBusy(false);
-    }
-  }, [pruneArm, refresh, selection2]);
-  const onOpen = (0, import_react3.useCallback)(
-    (node) => {
-      const sessionId = node.liveSessionIds[0];
-      if (sessionId === void 0) {
-        setError("\u8FD9\u4E00\u8F6E\u6CA1\u6709\u53EF\u6253\u5F00\u7684\u4F1A\u8BDD");
-        return;
-      }
+    });
+  }, [armed, refresh, run, selection2]);
+  const openNode = (0, import_react3.useCallback)(
+    (node, sessionId = node.liveSessionIds[0]) => {
       setDetail(null);
+      if (sessionId === void 0) return setError("\u8FD9\u4E00\u8F6E\u6CA1\u6709\u53EF\u6253\u5F00\u7684\u4F1A\u8BDD");
       setError(openSession(ctx, sessionId));
       scrollToTurn(node.turn);
     },
     [ctx]
   );
-  const onOpenSession = (0, import_react3.useCallback)(
-    (node, sessionId) => {
-      setDetail(null);
-      setError(openSession(ctx, sessionId));
-      scrollToTurn(node.turn);
-    },
-    [ctx]
-  );
-  const onOpenDetail = (0, import_react3.useCallback)((node) => {
-    setDetail({ node });
-  }, []);
-  const onCloseDetail = (0, import_react3.useCallback)(() => setDetail(null), []);
   const onFork = (0, import_react3.useCallback)(
     async (node) => {
-      if (selection2 === null) return;
       const sessionId = node.liveSessionIds[0];
-      if (sessionId === void 0) return;
-      if (actionLock.current) return;
-      actionLock.current = true;
-      setBusy(true);
-      setError(null);
-      try {
-        const created = await call("fork", {
-          workspacePath: selection2.workspacePath,
-          pageId: selection2.pageId,
-          sessionId,
-          atSeq: node.endSeq
-        });
+      if (selection2 === null || sessionId === void 0) return;
+      await run(async () => {
+        const created = await call("fork", { workspacePath: selection2.workspacePath, pageId: selection2.pageId, sessionId, atSeq: node.endSeq });
         await loadPage({ workspacePath: selection2.workspacePath, pageId: selection2.pageId });
         setError(openSession(ctx, created.sessionId));
-      } catch (cause) {
-        setError(String(cause?.message ?? cause));
-      } finally {
-        actionLock.current = false;
-        setBusy(false);
-      }
+      });
     },
-    [ctx, loadPage, selection2]
+    [ctx, loadPage, run, selection2]
   );
   const hitIds = (0, import_react3.useMemo)(() => {
     const needle = query.trim().toLowerCase();
     if (needle === "") return [];
     const nodes = graph?.nodes ?? [];
     const scoped = sessionFilter === null ? nodes : nodes.filter((node) => node.sessionIds.includes(sessionFilter));
-    return scoped.filter((node) => (node.q + " " + node.a).toLowerCase().includes(needle)).map((node) => node.id);
+    return scoped.filter((node) => `${node.q} ${node.a}`.toLowerCase().includes(needle)).map((node) => node.id);
   }, [graph, query, sessionFilter]);
   const hitOrder = (0, import_react3.useMemo)(() => new Map(hitIds.map((id2, index2) => [id2, index2])), [hitIds]);
   const dimIds = (0, import_react3.useMemo)(() => {
-    const needle = query.trim();
     const set3 = /* @__PURE__ */ new Set();
     for (const node of graph?.nodes ?? []) {
       if (sessionFilter !== null && !node.sessionIds.includes(sessionFilter)) set3.add(node.id);
-      else if (needle !== "" && !hitOrder.has(node.id)) set3.add(node.id);
+      else if (query.trim() !== "" && !hitOrder.has(node.id)) set3.add(node.id);
     }
     return set3;
   }, [graph, query, sessionFilter, hitOrder]);
+  const liveSessions = (0, import_react3.useMemo)(() => (graph?.sessions ?? []).filter((entry) => entry.missing !== true), [graph]);
+  (0, import_react3.useEffect)(() => setHitIndex(0), [query, sessionFilter]);
   (0, import_react3.useEffect)(() => {
-    setHitIndex(0);
-  }, [query, sessionFilter]);
-  (0, import_react3.useEffect)(() => {
-    const id2 = hitIds[hitIndex];
-    if (id2 === void 0) return;
-    const node = (graph?.nodes ?? []).find((entry) => entry.id === id2);
-    if (node === void 0) return;
-    flowRef.current?.setCenter(node.x + 130, node.y + 70, { zoom: 1, duration: 350 });
+    const node = (graph?.nodes ?? []).find((entry) => entry.id === hitIds[hitIndex]);
+    if (node !== void 0) flowRef.current?.setCenter(node.x + 130, node.y + 70, { zoom: 1, duration: 350 });
   }, [hitIndex, hitIds, graph]);
   (0, import_react3.useEffect)(() => {
     const onKey = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        searchRef.current?.focus();
-        return;
+        return searchRef.current?.focus();
       }
-      if (event.key === "Escape") {
-        if (detail !== null) {
-          setDetail(null);
-          return;
-        }
-        setQuery("");
-        return;
-      }
-      if (hitIds.length === 0) return;
-      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      if (event.key === "Escape") return detail !== null ? setDetail(null) : setQuery("");
+      if (hitIds.length === 0 || event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       event.preventDefault();
-      setHitIndex((index2) => {
-        const step = event.key === "ArrowDown" ? 1 : -1;
-        return (index2 + step + hitIds.length) % hitIds.length;
-      });
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setHitIndex((index2) => (index2 + step + hitIds.length) % hitIds.length);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [detail, hitIds]);
-  const flowNodes = (0, import_react3.useMemo)(() => {
-    const nodes = graph?.nodes ?? [];
-    return nodes.map((node) => ({
+  const flowNodes = (0, import_react3.useMemo)(
+    () => (graph?.nodes ?? []).map((node) => ({
       id: node.id,
       type: "turn",
       position: { x: node.x, y: node.y },
+      draggable: false,
+      selectable: false,
+      style: { pointerEvents: "all" },
+      // 不可选不可拖时 React Flow 会写死 pointer-events:none，改回来
       data: {
         node,
-        onOpen,
-        onOpenSession,
+        onOpen: openNode,
+        onOpenSession: openNode,
         onFork,
-        onOpenDetail,
-        onCloseDetail,
-        // 详情打开时，这张卡右上角显示「关闭」。
+        onOpenDetail: (target) => setDetail({ node: target }),
+        onCloseDetail: () => setDetail(null),
         open: detail?.node.id === node.id,
         query: query.trim(),
         hit: hitOrder.has(node.id),
         hitIndex: (hitOrder.get(node.id) ?? 0) + 1,
         hitTotal: hitIds.length,
         dim: dimIds.has(node.id)
-      },
-      draggable: false,
-      selectable: false,
-      // React Flow 在「不可选且不可拖」的节点上会写内联 pointer-events:none，
-      // 让整张卡片点不中（点击会漏到画布层）。显式改回来。
-      style: { pointerEvents: "all" }
-    }));
-  }, [detail, graph, hitIds, hitOrder, dimIds, onCloseDetail, onFork, onOpen, onOpenDetail, onOpenSession, query]);
-  const flowEdges = (0, import_react3.useMemo)(() => {
-    const edges = graph?.edges ?? [];
-    return edges.map((edge) => {
-      const dim = dimIds.has(edge.source) || dimIds.has(edge.target);
+      }
+    })),
+    [detail, graph, hitIds, hitOrder, dimIds, onFork, openNode, query]
+  );
+  const flowEdges = (0, import_react3.useMemo)(
+    () => (graph?.edges ?? []).map((edge) => {
       const stroke = edge.orphan ? "#7a5c5c" : edge.color ?? "#b3b3b3";
       return {
         id: edge.id,
@@ -13799,22 +13502,18 @@ function App({ ctx }) {
         sourceHandle: "b",
         targetHandle: "t",
         type: "straight",
+        markerEnd: { type: MarkerType.ArrowClosed, width: 10, height: 10, color: stroke },
+        // 两头任意一头被淡出，连线也跟着淡出。
         style: {
           stroke,
           strokeWidth: 1.4,
-          opacity: dim ? 0.12 : 1,
+          opacity: dimIds.has(edge.source) || dimIds.has(edge.target) ? 0.12 : 1,
           ...edge.orphan ? { strokeDasharray: "6 5" } : {}
-        },
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          width: 10,
-          height: 10,
-          color: stroke
         }
       };
-    });
-  }, [graph, dimIds]);
-  const selectedValue = selection2 === null ? "" : `${selection2.workspacePath}::${selection2.pageId}`;
+    }),
+    [graph, dimIds]
+  );
   const groups = (0, import_react3.useMemo)(() => {
     const byWorkspace = /* @__PURE__ */ new Map();
     for (const page of pages) {
@@ -13824,255 +13523,72 @@ function App({ ctx }) {
     }
     return [...byWorkspace.entries()];
   }, [pages]);
-  return h2(
-    "div",
-    { className: "vlg-root" },
-    h2(
-      "div",
-      { className: "vlg-head" },
-      h2("span", { className: "vlg-title" }, LABEL),
-      h2(
-        "select",
-        {
-          className: "vlg-select",
-          value: selectedValue,
-          onChange: (event) => void onSelect(event.target.value),
-          disabled: pages.length === 0
-        },
-        pages.length === 0 ? h2("option", { value: "" }, "\uFF08\u8FD8\u6CA1\u6709\u56FE\u8C31\uFF09") : null,
-        groups.map(
-          ([workspacePath, group]) => h2(
-            "optgroup",
-            { key: workspacePath, label: group.title },
-            group.pages.map(
-              (page) => h2("option", { key: `${workspacePath}::${page.id}`, value: `${workspacePath}::${page.id}` }, page.title)
-            )
-          )
-        )
-      ),
-      h2("input", {
-        ref: searchRef,
-        className: "vlg-search",
-        type: "search",
-        placeholder: "\u641C\u7D22\u63D0\u95EE\u6216\u56DE\u7B54\uFF08Ctrl+K\uFF09",
-        value: query,
-        onChange: (event) => setQuery(event.target.value),
-        disabled: graph === null
-      }),
-      loading ? h2("span", { className: "vlg-chip" }, "\u52A0\u8F7D\u4E2D\u2026") : null,
-      h2(
-        "button",
-        {
-          type: "button",
-          className: "vlg-btn",
-          onClick: () => {
-            setShowCreate((value2) => !value2);
-            if (draft.workspacePath === "") setDraft((value2) => ({ ...value2, workspacePath: workspaces[0]?.path ?? "" }));
-          }
-        },
-        "\u65B0\u5EFA\u56FE\u8C31"
-      ),
-      h2(
-        "button",
-        {
-          type: "button",
-          className: deleteArm ? "vlg-btn vlg-btn--danger" : "vlg-btn",
-          disabled: selection2 === null || busy,
-          onClick: () => void onDelete(),
-          title: "\u53EA\u4ECE\u56FE\u8C31\u91CC\u79FB\u9664\u8FD9\u4E00\u9875\uFF0C\u4F1A\u8BDD\u672C\u8EAB\u4E0D\u5220"
-        },
-        deleteArm ? "\u786E\u8BA4\u5220\u9664\uFF1F" : "\u5220\u9664\u56FE\u8C31"
-      ),
-      h2("button", { type: "button", className: "vlg-btn", onClick: () => void refresh(), disabled: busy }, "\u5237\u65B0"),
-      h2(
-        "button",
-        {
-          type: "button",
-          className: pruneArm ? "vlg-btn vlg-btn--danger" : "vlg-btn",
-          disabled: selection2 === null || busy,
-          onClick: () => void onPrune(),
-          title: "\u628A\u65E5\u5FD7\u5DF2\u7ECF\u4E0D\u5728\u7684\u4F1A\u8BDD\u4ECE pages.json \u91CC\u53BB\u6389\uFF0C\u4E0D\u52A8\u4F1A\u8BDD\u6570\u636E"
-        },
-        pruneArm ? "\u786E\u8BA4\u6E05\u7406\uFF1F" : "\u6E05\u7406\u5931\u6548"
-      ),
-      // 会话筛选：点一下只看这一支，再点取消。和搜索取交集。
-      graph !== null && (graph.sessions ?? []).filter((entry) => entry.missing !== true).length > 1 ? h2(
-        "div",
-        { className: "vlg-sessions", style: { width: "100%" } },
-        h2("span", { className: "vlg-sessions__label" }, "\u4F1A\u8BDD\u7B5B\u9009"),
-        (graph.sessions ?? []).filter((entry) => entry.missing !== true).map((session, index2) => {
-          const on2 = sessionFilter === session.sessionId;
-          return h2(
-            "button",
-            {
-              key: session.sessionId,
-              type: "button",
-              className: "vlg-chip vlg-chip--session",
-              "data-on": on2 ? "true" : "false",
-              title: session.sessionId,
-              onClick: () => setSessionFilter(on2 ? null : session.sessionId)
-            },
-            index2 === 0 ? "\u4E3B\u4F1A\u8BDD" : `\u5206\u652F ${index2}`
-          );
-        }),
-        sessionFilter !== null ? h2(
-          "button",
-          { type: "button", className: "vlg-btn", onClick: () => setSessionFilter(null) },
-          "\u770B\u5168\u90E8"
-        ) : null
-      ) : null
-    ),
-    error !== null ? h2("div", { className: "vlg-error" }, error) : null,
-    notice !== null ? h2("div", { className: "vlg-notice" }, notice) : null,
-    showCreate ? h2(
-      "div",
-      { className: "vlg-pop" },
-      h2("label", { htmlFor: "vlg-ws" }, "\u5DE5\u4F5C\u533A"),
-      h2(
-        "select",
-        {
-          id: "vlg-ws",
-          className: "vlg-select",
-          value: draft.workspacePath,
-          onChange: (event) => setDraft((value2) => ({ ...value2, workspacePath: event.target.value }))
-        },
-        workspaces.map(
-          (workspace) => h2("option", { key: workspace.path, value: workspace.path }, workspace.title ?? workspace.path)
-        )
-      ),
-      h2("label", { htmlFor: "vlg-title" }, "\u56FE\u8C31\u540D\u79F0"),
-      h2("input", {
-        id: "vlg-title",
-        className: "vlg-input",
-        value: draft.title,
-        placeholder: "\u4F8B\u5982\uFF1A\u7EBF\u6027\u4EE3\u6570",
-        onChange: (event) => setDraft((value2) => ({ ...value2, title: event.target.value })),
-        onKeyDown: (event) => {
-          if (event.key === "Enter") void onCreate();
-        }
-      }),
-      h2(
-        "div",
-        { style: { display: "flex", gap: 8, justifyContent: "flex-end" } },
-        h2("button", { type: "button", className: "vlg-btn", onClick: () => setShowCreate(false) }, "\u53D6\u6D88"),
-        h2(
-          "button",
-          { type: "button", className: "vlg-btn vlg-btn--primary", disabled: busy, onClick: () => void onCreate() },
-          busy ? "\u521B\u5EFA\u4E2D\u2026" : "\u521B\u5EFA\u5E76\u5F00\u59CB"
-        )
-      )
-    ) : null,
-    // 点卡片打开的详情：居中模态，头部左边轮次信息、右边图标操作。
-    detail !== null ? (() => {
-      const node = detail.node;
-      const needle = query.trim();
-      const qHtml = highlightHtml(renderMarkdown(node.q), needle);
-      const aHtml = highlightHtml(renderMarkdown(node.a), needle);
-      return h2(
-        "div",
-        {
-          className: "vlg-modal",
-          // 点遮罩空白处关闭；点面板内部不关。
-          onClick: (event) => {
-            if (event.target === event.currentTarget) onCloseDetail();
-          }
-        },
-        h2(
-          "div",
-          { className: "vlg-detail" },
-          h2(
-            "div",
-            { className: "vlg-detail__head" },
-            h2(
-              "span",
-              { className: "vlg-detail__meta" },
-              `\u7B2C ${node.turn} \u8F6E \xB7 ${node.sessionIds.length} \u4E2A\u4F1A\u8BDD${node.orphan ? " \xB7 \u5B64\u513F" : ""}`
-            ),
-            h2(IconButton, {
-              label: "\u8DF3\u8F6C",
-              icon: ICON.jump,
-              primary: true,
-              onClick: () => onOpen(node)
-            }),
-            h2(IconButton, {
-              label: "\u5206\u53C9",
-              icon: ICON.fork,
-              disabled: node.endSeq === null || node.liveSessionIds.length === 0,
-              onClick: () => {
-                const target = node;
-                setDetail(null);
-                void onFork(target);
-              }
-            }),
-            h2(IconButton, { label: "\u5173\u95ED\uFF08Esc\uFF09", icon: ICON.close, onClick: onCloseDetail })
-          ),
-          h2(
-            "div",
-            { className: "vlg-detail__body" },
-            node.q !== "" && qHtml !== null ? h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: qHtml } }) : h2(
-              "div",
-              { className: "vlg-md", style: { whiteSpace: "pre-wrap" } },
-              h2(Marked, { text: node.q !== "" ? node.q : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09", query: needle })
-            ),
-            h2("hr", { className: "vlg-detail__sep" }),
-            node.a !== "" && aHtml !== null ? h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: aHtml } }) : h2(
-              "div",
-              { className: "vlg-md", style: { whiteSpace: "pre-wrap", color: "#333333" } },
-              h2(Marked, { text: node.a !== "" ? node.a : "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09", query: needle })
-            )
-          )
-        )
-      );
-    })() : null,
-    h2(
-      "div",
-      { className: "vlg-canvas" },
-      graph !== null && (graph.nodes ?? []).length > 0 ? h2(
-        index,
-        {
-          nodes: flowNodes,
-          edges: flowEdges,
-          nodeTypes: NODE_TYPES,
-          onInit: (instance) => {
-            flowRef.current = instance;
-          },
-          fitView: true,
-          fitViewOptions: { padding: 0.25 },
-          minZoom: 0.15,
-          maxZoom: 1.6,
-          proOptions: { hideAttribution: true },
-          nodesDraggable: false,
-          nodesConnectable: false,
-          elementsSelectable: false,
-          panOnScroll: true,
-          zoomOnScroll: true
-        },
-        h2(Background, { gap: 20, size: 1, color: "#e2e2e2" }),
-        h2(Controls, { showInteractive: false })
-      ) : h2(
-        "div",
-        { className: "vlg-empty" },
-        h2("h2", null, graph === null ? "\u9009\u4E00\u4E2A\u56FE\u8C31" : "\u8FD9\u4E2A\u56FE\u8C31\u8FD8\u6CA1\u6709\u5BF9\u8BDD"),
-        h2(
-          "p",
-          null,
-          graph === null ? "\u4E0A\u65B9\u4E0B\u62C9\u6846\u91CC\u6311\u4E00\u4E2A\uFF0C\u6216\u8005\u65B0\u5EFA\u4E00\u4E2A\u56FE\u8C31\u3002" : "\u5728\u8FD9\u91CC\u5F00\u59CB\u7B2C\u4E00\u8F6E\u5BF9\u8BDD\uFF1A\u70B9\u300C\u65B0\u5EFA\u56FE\u8C31\u300D\u4F1A\u76F4\u63A5\u8FDB\u5165\u539F\u751F\u4F1A\u8BDD\u3002\u56DE\u8FD9\u91CC\u5237\u65B0\u5C31\u80FD\u770B\u5230\u7B2C\u4E00\u8F6E Q/A\u3002"
-        ),
-        graph !== null && graph.nodes.length === 0 ? h2(
-          "button",
-          {
-            type: "button",
-            className: "vlg-btn vlg-btn--primary",
-            onClick: () => {
-              const session = (graph.sessions ?? []).find((entry) => entry.missing !== true);
-              if (session !== void 0) openSession(ctx, session.sessionId);
-            }
-          },
-          "\u6253\u5F00\u8FD9\u4E2A\u56FE\u8C31\u7684\u4F1A\u8BDD"
-        ) : null
-      )
-    )
-  );
+  const selectedValue = selection2 === null ? "" : `${selection2.workspacePath}::${selection2.pageId}`;
+  const createDraft = () => {
+    setShowCreate((value2) => !value2);
+    if (draft.workspacePath === "") setDraft((value2) => ({ ...value2, workspacePath: workspaces[0]?.path ?? "" }));
+  };
+  return /* @__PURE__ */ h2("div", { className: "vlg-root" }, /* @__PURE__ */ h2("div", { className: "vlg-head" }, /* @__PURE__ */ h2("span", { className: "vlg-title" }, LABEL), /* @__PURE__ */ h2("select", { className: "vlg-select", value: selectedValue, disabled: pages.length === 0, onChange: (event) => void onSelect(event.target.value) }, pages.length === 0 ? /* @__PURE__ */ h2("option", { value: "" }, "\uFF08\u8FD8\u6CA1\u6709\u56FE\u8C31\uFF09") : null, groups.map(([workspacePath, group]) => /* @__PURE__ */ h2("optgroup", { key: workspacePath, label: group.title }, group.pages.map((page) => /* @__PURE__ */ h2("option", { key: `${workspacePath}::${page.id}`, value: `${workspacePath}::${page.id}` }, page.title))))), /* @__PURE__ */ h2("input", { ref: searchRef, className: "vlg-search", type: "search", placeholder: "\u641C\u7D22\u63D0\u95EE\u6216\u56DE\u7B54\uFF08Ctrl+K\uFF09", value: query, disabled: graph === null, onChange: (event) => setQuery(event.target.value) }), loading ? /* @__PURE__ */ h2("span", { className: "vlg-chip" }, "\u52A0\u8F7D\u4E2D\u2026") : null, /* @__PURE__ */ h2(Btn, { onClick: createDraft }, "\u65B0\u5EFA\u56FE\u8C31"), /* @__PURE__ */ h2(Btn, { danger: armed === "delete", disabled: selection2 === null || busy, title: "\u53EA\u4ECE\u56FE\u8C31\u91CC\u79FB\u9664\u8FD9\u4E00\u9875\uFF0C\u4F1A\u8BDD\u672C\u8EAB\u4E0D\u5220", onClick: () => void onDelete() }, armed === "delete" ? "\u786E\u8BA4\u5220\u9664\uFF1F" : "\u5220\u9664\u56FE\u8C31"), /* @__PURE__ */ h2(Btn, { disabled: busy, onClick: () => void refresh() }, "\u5237\u65B0"), /* @__PURE__ */ h2(Btn, { danger: armed === "prune", disabled: selection2 === null || busy, title: "\u628A\u65E5\u5FD7\u5DF2\u7ECF\u4E0D\u5728\u7684\u4F1A\u8BDD\u4ECE pages.json \u91CC\u53BB\u6389\uFF0C\u4E0D\u52A8\u4F1A\u8BDD\u6570\u636E", onClick: () => void onPrune() }, armed === "prune" ? "\u786E\u8BA4\u6E05\u7406\uFF1F" : "\u6E05\u7406\u5931\u6548"), liveSessions.length > 1 ? /* @__PURE__ */ h2("div", { className: "vlg-sessions", style: { width: "100%" } }, /* @__PURE__ */ h2("span", { className: "vlg-sessions__label" }, "\u4F1A\u8BDD\u7B5B\u9009"), liveSessions.map((session, index2) => /* @__PURE__ */ h2(
+    "button",
+    {
+      key: session.sessionId,
+      type: "button",
+      className: "vlg-chip vlg-chip--session",
+      "data-on": sessionFilter === session.sessionId ? "true" : "false",
+      title: session.sessionId,
+      onClick: () => setSessionFilter(sessionFilter === session.sessionId ? null : session.sessionId)
+    },
+    index2 === 0 ? "\u4E3B\u4F1A\u8BDD" : `\u5206\u652F ${index2}`
+  )), sessionFilter !== null ? /* @__PURE__ */ h2(Btn, { onClick: () => setSessionFilter(null) }, "\u770B\u5168\u90E8") : null) : null), error !== null ? /* @__PURE__ */ h2("div", { className: "vlg-error" }, error) : null, notice !== null ? /* @__PURE__ */ h2("div", { className: "vlg-notice" }, notice) : null, showCreate ? /* @__PURE__ */ h2("div", { className: "vlg-pop" }, /* @__PURE__ */ h2("label", { htmlFor: "vlg-ws" }, "\u5DE5\u4F5C\u533A"), /* @__PURE__ */ h2("select", { id: "vlg-ws", className: "vlg-select", value: draft.workspacePath, onChange: (event) => setDraft((value2) => ({ ...value2, workspacePath: event.target.value })) }, workspaces.map((workspace) => /* @__PURE__ */ h2("option", { key: workspace.path, value: workspace.path }, workspace.title ?? workspace.path))), /* @__PURE__ */ h2("label", { htmlFor: "vlg-title" }, "\u56FE\u8C31\u540D\u79F0"), /* @__PURE__ */ h2(
+    "input",
+    {
+      id: "vlg-title",
+      className: "vlg-input",
+      value: draft.title,
+      placeholder: "\u4F8B\u5982\uFF1A\u7EBF\u6027\u4EE3\u6570",
+      onChange: (event) => setDraft((value2) => ({ ...value2, title: event.target.value })),
+      onKeyDown: (event) => {
+        if (event.key === "Enter") void onCreate();
+      }
+    }
+  ), /* @__PURE__ */ h2("div", { style: { display: "flex", gap: 8, justifyContent: "flex-end" } }, /* @__PURE__ */ h2(Btn, { onClick: () => setShowCreate(false) }, "\u53D6\u6D88"), /* @__PURE__ */ h2(Btn, { primary: true, disabled: busy, onClick: () => void onCreate() }, busy ? "\u521B\u5EFA\u4E2D\u2026" : "\u521B\u5EFA\u5E76\u5F00\u59CB"))) : null, detail !== null ? /* @__PURE__ */ h2(
+    DetailModal,
+    {
+      node: detail.node,
+      query: query.trim(),
+      onOpen: openNode,
+      onFork: (node) => {
+        setDetail(null);
+        void onFork(node);
+      },
+      onClose: () => setDetail(null)
+    }
+  ) : null, /* @__PURE__ */ h2("div", { className: "vlg-canvas" }, graph !== null && graph.nodes.length > 0 ? /* @__PURE__ */ h2(
+    index,
+    {
+      nodes: flowNodes,
+      edges: flowEdges,
+      nodeTypes: NODE_TYPES,
+      onInit: (instance) => {
+        flowRef.current = instance;
+      },
+      fitView: true,
+      fitViewOptions: { padding: 0.25 },
+      minZoom: 0.15,
+      maxZoom: 1.6,
+      proOptions: { hideAttribution: true },
+      nodesDraggable: false,
+      nodesConnectable: false,
+      elementsSelectable: false,
+      panOnScroll: true,
+      zoomOnScroll: true
+    },
+    /* @__PURE__ */ h2(Background, { gap: 20, size: 1, color: "#e2e2e2" }),
+    /* @__PURE__ */ h2(Controls, { showInteractive: false })
+  ) : /* @__PURE__ */ h2("div", { className: "vlg-empty" }, /* @__PURE__ */ h2("h2", null, graph === null ? "\u9009\u4E00\u4E2A\u56FE\u8C31" : "\u8FD9\u4E2A\u56FE\u8C31\u8FD8\u6CA1\u6709\u5BF9\u8BDD"), /* @__PURE__ */ h2("p", null, graph === null ? "\u4E0A\u65B9\u4E0B\u62C9\u6846\u91CC\u6311\u4E00\u4E2A\uFF0C\u6216\u8005\u65B0\u5EFA\u4E00\u4E2A\u56FE\u8C31\u3002" : "\u5728\u8FD9\u91CC\u5F00\u59CB\u7B2C\u4E00\u8F6E\u5BF9\u8BDD\uFF1A\u70B9\u300C\u65B0\u5EFA\u56FE\u8C31\u300D\u4F1A\u76F4\u63A5\u8FDB\u5165\u539F\u751F\u4F1A\u8BDD\u3002\u56DE\u8FD9\u91CC\u5237\u65B0\u5C31\u80FD\u770B\u5230\u7B2C\u4E00\u8F6E Q/A\u3002"), graph !== null && graph.nodes.length === 0 ? /* @__PURE__ */ h2(Btn, { primary: true, onClick: () => {
+    const session = liveSessions[0];
+    if (session !== void 0) openSession(ctx, session.sessionId);
+  } }, "\u6253\u5F00\u8FD9\u4E2A\u56FE\u8C31\u7684\u4F1A\u8BDD") : null)));
 }
 function register() {
   return {

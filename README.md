@@ -90,6 +90,7 @@ index.js            Host：HTTP API、会话读取、分叉、改名
 lib/store.js        图谱档案与图谱缓存（原子写 + 串行化）
 lib/graph.js        事件日志 → 图谱（合并前缀、泳道、颜色、孤儿）
 client/index.jsx    Client：面板 UI + React Flow
+client/panel.css    Client 的 .vlg-* 样式（构建时内联进 client.js）
 build.mjs           esbuild 打包成 ModuleLoader 形态
 test/*.mjs          冒烟测试
 ```
