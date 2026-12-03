@@ -47,6 +47,31 @@ const page = {
 }
 
 const graph = buildPageGraph(page, [root, a235, cb03, d02b, dc64], new Set())
+
+// 同一个会话自己创建的卡片必须在同一列，从上到下对齐（共享前缀归最早创建它的会话，不看这里）。
+const laneBySession = new Map()
+for (const node of graph.nodes) {
+  const creator = node.sessionIds[0]
+  const lane = laneBySession.get(creator)
+  if (lane === undefined) laneBySession.set(creator, node.lane)
+  else assert.equal(node.lane, lane, `${creator} 的卡片不在同一列`)
+}
+console.log('每列:', [...laneBySession].map(([sessionId, lane]) => `${lane}:${sessionId}`).join('  '))
+assert.equal(laneBySession.get('f33c24'), 0)
+// 分叉越晚越靠左：dc64（从 A2 分出）在 1 列，A1 处分出的三支依次排在 2/3/4 列。
+assert.equal(laneBySession.get('dc6449'), 1)
+assert.equal(laneBySession.get('a235db'), 2)
+assert.equal(laneBySession.get('cb03f2'), 3)
+assert.equal(laneBySession.get('d02b35'), 4)
+
+// 任何两个卡片都不能占同一个格子。
+const cells = new Set()
+for (const node of graph.nodes) {
+  const cell = `${node.turn}:${node.lane}`
+  assert.ok(!cells.has(cell), `第 ${node.turn} 轮第 ${node.lane} 列重叠`)
+  cells.add(cell)
+}
+
 const rows = new Map()
 for (const node of graph.nodes) {
   if (!rows.has(node.turn)) rows.set(node.turn, [])
@@ -54,22 +79,18 @@ for (const node of graph.nodes) {
 }
 for (const [turnNo, nodes] of rows) {
   nodes.sort((left, right) => left.lane - right.lane)
-  // 每一层都必须从 0 开始紧排，不能有空列（空列就是用户看到的「左右间距太大」）。
-  assert.deepEqual(nodes.map((node) => node.lane), nodes.map((_, index) => index), `第 ${turnNo} 轮有空列`)
   console.log(`第 ${turnNo} 轮:`, nodes.map((node) => `${node.lane}:${node.sessionIds.join('+')}`).join('  '))
 }
 
-// 第 3 轮：根的第 3 问在 0 列，dc64 的分叉紧挨着它，才是「最前面」。
+// 第 2 轮：a235 的 A2 落在 1 列，它上面第 1 轮的那一列必须是空的。
+const first = rows.get(1)
+assert.deepEqual(first.map((node) => node.lane), [0], '第 1 轮只应有根这一张卡')
+// 第 2 轮：根 0、a235 2、cb03 3、d02b 4 —— a235 的 1 列上面留空给 dc64 那条分叉线。
+const second = rows.get(2).sort((left, right) => left.lane - right.lane)
+assert.deepEqual(second.map((node) => node.lane), [0, 2, 3, 4])
+// 第 3 轮：根 0、dc64 1、a235 2 —— 每个会话都待在自己的列里，从上到下对齐。
 const third = rows.get(3).sort((left, right) => left.lane - right.lane)
-assert.equal(third[0].lane, 0)
-assert.equal(third[1].lane, 1)
-assert.ok(third[1].sessionIds.includes('dc6449'), 'dc64 应该排在第 3 轮第 2 列')
-// dc64 的父节点就是根的第 2 问：连线只跨一格。
-const dc64Node = third.find((node) => node.sessionIds.includes('dc6449'))
-const parent = graph.nodes.find((node) => node.id === graph.edges.find((edge) => edge.target === dc64Node.id)?.source)
-assert.equal(parent.turn, 2)
-assert.equal(parent.lane, 0)
-// 平铺的卡片间距就是列宽，不再额外放大。
-assert.equal(third[1].x - third[0].x, 300)
+assert.deepEqual(third.map((node) => node.lane), [0, 1, 2])
+assert.ok(third[1].sessionIds.includes('dc6449'))
 
 console.log('LAYOUT_OK', JSON.stringify({ nodes: graph.nodes.length, edges: graph.edges.length }))

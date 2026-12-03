@@ -118,8 +118,8 @@ if (ctx.sessionController.renamed[0]?.title !== '根会话 · 分支 1') throw n
 
 const merged = await call('page', { workspacePath: ws, pageId })
 const mergedIds = merged.body.value.graph.nodes.map((node) => `${seqOf(node.id)}:${node.lane}:${node.sessionIds.join('+')}`)
-// 每层从 0 开始紧排：第 3 轮只有分叉这一张卡，所以它在 0 列。
-if (mergedIds.join(',') !== 't1:0:sess-root+sess-fork,t5:0:sess-root+sess-fork,t9:0:sess-fork') {
+// 分叉会话固定占父会话右边第一列，它的整段对话都在这一列。
+if (mergedIds.join(',') !== 't1:0:sess-root+sess-fork,t5:0:sess-root+sess-fork,t9:1:sess-fork') {
   throw new Error(`合并后的图不对：${JSON.stringify(mergedIds)}`)
 }
 
