@@ -110,6 +110,11 @@ const OUR_CSS = `
 .vlg-btn[disabled] { opacity: .4; cursor: default; }
 .vlg-btn--primary { background: #111111; border-color: #111111; color: #ffffff; }
 .vlg-btn--danger { background: #ffffff; border-color: #c0392b; color: #b3261e; }
+.vlg-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid #d6d6d6; background: #ffffff; color: #333333; cursor: pointer; }
+.vlg-iconbtn:hover { background: #f2f2f2; border-color: #9a9a9a; }
+.vlg-iconbtn[disabled] { opacity: .35; cursor: default; }
+.vlg-iconbtn--primary { background: #111111; border-color: #111111; color: #ffffff; }
+.vlg-iconbtn--primary:hover { background: #2a2a2a; border-color: #2a2a2a; }
 .vlg-error { margin: 8px 14px 0; padding: 8px 10px; border-radius: 6px; background: #fdecec; border: 1px solid #f0b4b4; color: #a21818; font-size: 12px; }
 .vlg-canvas { flex: 1; min-height: 0; position: relative; background: #ffffff; }
 .vlg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #666666; font-size: 13px; text-align: center; padding: 24px; }
@@ -131,9 +136,10 @@ const OUR_CSS = `
 .vlg-chip--warn { background: #fdecec; color: #a21818; }
 .vlg-chip--session { cursor: pointer; background: #ffffff; border: 1px solid #d6d6d6; }
 .vlg-chip--session[data-on="true"] { border-color: #111111; color: #111111; font-weight: 600; }
-.vlg-detail { position: fixed; z-index: 40; width: 560px; max-width: calc(100vw - 24px); max-height: 68vh; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 12px 36px rgba(0, 0, 0, .18); color: #111111; }
-.vlg-detail__head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid #ececec; background: #ffffff; border-radius: 12px 12px 0 0; }
-.vlg-detail__meta { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; margin-left: auto; }
+.vlg-modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .16); }
+.vlg-detail { width: min(1100px, 78vw); height: min(820px, 78vh); max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 18px 48px rgba(0, 0, 0, .24); color: #111111; }
+.vlg-detail__head { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 1px solid #ececec; background: #ffffff; }
+.vlg-detail__meta { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; margin-right: auto; }
 .vlg-detail__body { flex: 1 1 auto; overflow: auto; padding: 12px 14px; }
 .vlg-detail__sep { border: none; border-top: 1px solid #ececec; margin: 12px 0; }
 .vlg-node__close { position: absolute; top: 4px; right: 6px; padding: 1px 6px; font-size: 10px; }
@@ -170,6 +176,49 @@ function injectCss() {
 }
 
 /* -------------------------------- 节点 -------------------------------- */
+
+const ICON = {
+  jump: h('g', null, h('path', { d: 'M7 17 17 7' }), h('path', { d: 'M9 7h8v8' })),
+  fork: h(
+    'g',
+    null,
+    h('circle', { cx: 6, cy: 5, r: 2 }),
+    h('circle', { cx: 6, cy: 19, r: 2 }),
+    h('circle', { cx: 18, cy: 7, r: 2 }),
+    h('path', { d: 'M6 7v10' }),
+    h('path', { d: 'M18 9v1a4 4 0 0 1-4 4H9' }),
+  ),
+  close: h('g', null, h('path', { d: 'M6 6l12 12' }), h('path', { d: 'M18 6 6 18' })),
+}
+
+/** 图标按钮：靠 title 和 aria-label 提供提示。 */
+function IconButton({ label, icon, onClick, disabled = false, primary = false }) {
+  return h(
+    'button',
+    {
+      type: 'button',
+      className: `vlg-iconbtn${primary ? ' vlg-iconbtn--primary' : ''}`,
+      title: label,
+      'aria-label': label,
+      disabled,
+      onClick,
+    },
+    h(
+      'svg',
+      {
+        width: 14,
+        height: 14,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      },
+      icon,
+    ),
+  )
+}
 
 /** 把命中词包成 <mark>，其余原样返回。 */
 function Marked({ text, query }) {
@@ -245,14 +294,14 @@ function TurnNode({ data }) {
           type: 'button',
           className: 'vlg-btn nodrag nopan',
           disabled: owner === undefined,
-          title: owner === undefined ? '这个会话已不存在（孤儿节点）' : '打开这一轮的归属会话',
+          title: owner === undefined ? '这个会话已不存在（孤儿节点）' : '在会话里跳到这一轮',
           onPointerDown: (event) => { event.stopPropagation() },
           onClick: (event) => {
             event.stopPropagation()
             data.onOpen(node)
           },
         },
-        '打开',
+        '跳转',
       ),
       h(
         'button',
@@ -475,8 +524,8 @@ export function App({ ctx }) {
   )
 
   // 点击卡片打开详情（不再悬停触发）；点另一张卡会换过去。
-  const onOpenDetail = useCallback((node, event) => {
-    setDetail({ node, x: event.clientX, y: event.clientY })
+  const onOpenDetail = useCallback((node) => {
+    setDetail({ node })
   }, [])
 
   const onCloseDetail = useCallback(() => setDetail(null), [])
@@ -556,6 +605,11 @@ export function App({ ctx }) {
         return
       }
       if (event.key === 'Escape') {
+        // 详情打开时先关详情，再按一次才清搜索。
+        if (detail !== null) {
+          setDetail(null)
+          return
+        }
         setQuery('')
         return
       }
@@ -569,7 +623,7 @@ export function App({ ctx }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [hitIds])
+  }, [detail, hitIds])
 
   const flowNodes = useMemo(() => {
     const nodes = graph?.nodes ?? []
@@ -776,7 +830,7 @@ export function App({ ctx }) {
           ),
         )
       : null,
-    // 点卡片打开的详情面板：头部固定「打开 / 分叉 / 关闭」，主体按 markdown 渲染。
+    // 点卡片打开的详情：居中模态，头部左边轮次信息、右边图标操作。
     detail !== null
       ? (() => {
           const node = detail.node
@@ -785,59 +839,60 @@ export function App({ ctx }) {
           return h(
             'div',
             {
-              className: 'vlg-detail',
-              style: {
-                left: `${Math.min(detail.x + 18, Math.max(12, window.innerWidth - 580))}px`,
-                top: `${Math.max(12, Math.min(detail.y - 24, window.innerHeight - 260))}px`,
+              className: 'vlg-modal',
+              // 点遮罩空白处关闭；点面板内部不关。
+              onClick: (event) => {
+                if (event.target === event.currentTarget) onCloseDetail()
               },
             },
             h(
               'div',
-              { className: 'vlg-detail__head' },
+              { className: 'vlg-detail' },
               h(
-                'button',
-                { type: 'button', className: 'vlg-btn vlg-btn--primary', onClick: () => onOpen(node) },
-                '打开',
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'vlg-btn',
+                'div',
+                { className: 'vlg-detail__head' },
+                h(
+                  'span',
+                  { className: 'vlg-detail__meta' },
+                  `第 ${node.turn} 轮 · ${node.sessionIds.length} 个会话${node.orphan ? ' · 孤儿' : ''}`,
+                ),
+                h(IconButton, {
+                  label: '跳转',
+                  icon: ICON.jump,
+                  primary: true,
+                  onClick: () => onOpen(node),
+                }),
+                h(IconButton, {
+                  label: '分叉',
+                  icon: ICON.fork,
                   disabled: node.endSeq === null || node.liveSessionIds.length === 0,
                   onClick: () => {
                     const target = node
                     setDetail(null)
                     void onFork(target)
                   },
-                },
-                '分叉',
+                }),
+                h(IconButton, { label: '关闭（Esc）', icon: ICON.close, onClick: onCloseDetail }),
               ),
               h(
-                'span',
-                { className: 'vlg-detail__meta' },
-                `第 ${node.turn} 轮 · ${node.sessionIds.length} 个会话${node.orphan ? ' · 孤儿' : ''}`,
+                'div',
+                { className: 'vlg-detail__body' },
+                node.q !== '' && qHtml !== null
+                  ? h('div', { className: 'vlg-md', dangerouslySetInnerHTML: { __html: qHtml } })
+                  : h(
+                      'div',
+                      { className: 'vlg-md', style: { whiteSpace: 'pre-wrap' } },
+                      node.q !== '' ? node.q : '（没有提问文本）',
+                    ),
+                h('hr', { className: 'vlg-detail__sep' }),
+                node.a !== '' && aHtml !== null
+                  ? h('div', { className: 'vlg-md', dangerouslySetInnerHTML: { __html: aHtml } })
+                  : h(
+                      'div',
+                      { className: 'vlg-md', style: { whiteSpace: 'pre-wrap', color: '#333333' } },
+                      node.a !== '' ? node.a : '（还没有回答）',
+                    ),
               ),
-              h('button', { type: 'button', className: 'vlg-btn', onClick: onCloseDetail }, '关闭'),
-            ),
-            h(
-              'div',
-              { className: 'vlg-detail__body' },
-              node.q !== '' && qHtml !== null
-                ? h('div', { className: 'vlg-md', dangerouslySetInnerHTML: { __html: qHtml } })
-                : h(
-                    'div',
-                    { className: 'vlg-md', style: { whiteSpace: 'pre-wrap' } },
-                    node.q !== '' ? node.q : '（没有提问文本）',
-                  ),
-              h('hr', { className: 'vlg-detail__sep' }),
-              node.a !== '' && aHtml !== null
-                ? h('div', { className: 'vlg-md', dangerouslySetInnerHTML: { __html: aHtml } })
-                : h(
-                    'div',
-                    { className: 'vlg-md', style: { whiteSpace: 'pre-wrap', color: '#333333' } },
-                    node.a !== '' ? node.a : '（还没有回答）',
-                  ),
             ),
           )
         })()

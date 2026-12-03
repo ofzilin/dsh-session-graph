@@ -13229,6 +13229,11 @@ var OUR_CSS = `
 .vlg-btn[disabled] { opacity: .4; cursor: default; }
 .vlg-btn--primary { background: #111111; border-color: #111111; color: #ffffff; }
 .vlg-btn--danger { background: #ffffff; border-color: #c0392b; color: #b3261e; }
+.vlg-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid #d6d6d6; background: #ffffff; color: #333333; cursor: pointer; }
+.vlg-iconbtn:hover { background: #f2f2f2; border-color: #9a9a9a; }
+.vlg-iconbtn[disabled] { opacity: .35; cursor: default; }
+.vlg-iconbtn--primary { background: #111111; border-color: #111111; color: #ffffff; }
+.vlg-iconbtn--primary:hover { background: #2a2a2a; border-color: #2a2a2a; }
 .vlg-error { margin: 8px 14px 0; padding: 8px 10px; border-radius: 6px; background: #fdecec; border: 1px solid #f0b4b4; color: #a21818; font-size: 12px; }
 .vlg-canvas { flex: 1; min-height: 0; position: relative; background: #ffffff; }
 .vlg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #666666; font-size: 13px; text-align: center; padding: 24px; }
@@ -13250,9 +13255,10 @@ var OUR_CSS = `
 .vlg-chip--warn { background: #fdecec; color: #a21818; }
 .vlg-chip--session { cursor: pointer; background: #ffffff; border: 1px solid #d6d6d6; }
 .vlg-chip--session[data-on="true"] { border-color: #111111; color: #111111; font-weight: 600; }
-.vlg-detail { position: fixed; z-index: 40; width: 560px; max-width: calc(100vw - 24px); max-height: 68vh; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 12px 36px rgba(0, 0, 0, .18); color: #111111; }
-.vlg-detail__head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid #ececec; background: #ffffff; border-radius: 12px 12px 0 0; }
-.vlg-detail__meta { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; margin-left: auto; }
+.vlg-modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .16); }
+.vlg-detail { width: min(1100px, 78vw); height: min(820px, 78vh); max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 18px 48px rgba(0, 0, 0, .24); color: #111111; }
+.vlg-detail__head { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 1px solid #ececec; background: #ffffff; }
+.vlg-detail__meta { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; margin-right: auto; }
 .vlg-detail__body { flex: 1 1 auto; overflow: auto; padding: 12px 14px; }
 .vlg-detail__sep { border: none; border-top: 1px solid #ececec; margin: 12px 0; }
 .vlg-node__close { position: absolute; top: 4px; right: 6px; padding: 1px 6px; font-size: 10px; }
@@ -13285,6 +13291,46 @@ function injectCss() {
     const node = document.getElementById("dsh-session-graph-css");
     if (node !== null) node.remove();
   };
+}
+var ICON = {
+  jump: h2("g", null, h2("path", { d: "M7 17 17 7" }), h2("path", { d: "M9 7h8v8" })),
+  fork: h2(
+    "g",
+    null,
+    h2("circle", { cx: 6, cy: 5, r: 2 }),
+    h2("circle", { cx: 6, cy: 19, r: 2 }),
+    h2("circle", { cx: 18, cy: 7, r: 2 }),
+    h2("path", { d: "M6 7v10" }),
+    h2("path", { d: "M18 9v1a4 4 0 0 1-4 4H9" })
+  ),
+  close: h2("g", null, h2("path", { d: "M6 6l12 12" }), h2("path", { d: "M18 6 6 18" }))
+};
+function IconButton({ label, icon, onClick, disabled = false, primary = false }) {
+  return h2(
+    "button",
+    {
+      type: "button",
+      className: `vlg-iconbtn${primary ? " vlg-iconbtn--primary" : ""}`,
+      title: label,
+      "aria-label": label,
+      disabled,
+      onClick
+    },
+    h2(
+      "svg",
+      {
+        width: 14,
+        height: 14,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.8,
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+      },
+      icon
+    )
+  );
 }
 function Marked({ text: text2, query }) {
   if (query === "" || text2 === "") return text2;
@@ -13352,7 +13398,7 @@ function TurnNode({ data }) {
           type: "button",
           className: "vlg-btn nodrag nopan",
           disabled: owner === void 0,
-          title: owner === void 0 ? "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF08\u5B64\u513F\u8282\u70B9\uFF09" : "\u6253\u5F00\u8FD9\u4E00\u8F6E\u7684\u5F52\u5C5E\u4F1A\u8BDD",
+          title: owner === void 0 ? "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF08\u5B64\u513F\u8282\u70B9\uFF09" : "\u5728\u4F1A\u8BDD\u91CC\u8DF3\u5230\u8FD9\u4E00\u8F6E",
           onPointerDown: (event) => {
             event.stopPropagation();
           },
@@ -13361,7 +13407,7 @@ function TurnNode({ data }) {
             data.onOpen(node);
           }
         },
-        "\u6253\u5F00"
+        "\u8DF3\u8F6C"
       ),
       h2(
         "button",
@@ -13563,8 +13609,8 @@ function App({ ctx }) {
     },
     [ctx]
   );
-  const onOpenDetail = (0, import_react3.useCallback)((node, event) => {
-    setDetail({ node, x: event.clientX, y: event.clientY });
+  const onOpenDetail = (0, import_react3.useCallback)((node) => {
+    setDetail({ node });
   }, []);
   const onCloseDetail = (0, import_react3.useCallback)(() => setDetail(null), []);
   const onFork = (0, import_react3.useCallback)(
@@ -13629,6 +13675,10 @@ function App({ ctx }) {
         return;
       }
       if (event.key === "Escape") {
+        if (detail !== null) {
+          setDetail(null);
+          return;
+        }
         setQuery("");
         return;
       }
@@ -13642,7 +13692,7 @@ function App({ ctx }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hitIds]);
+  }, [detail, hitIds]);
   const flowNodes = (0, import_react3.useMemo)(() => {
     const nodes = graph?.nodes ?? [];
     return nodes.map((node) => ({
@@ -13835,7 +13885,7 @@ function App({ ctx }) {
         )
       )
     ) : null,
-    // 点卡片打开的详情面板：头部固定「打开 / 分叉 / 关闭」，主体按 markdown 渲染。
+    // 点卡片打开的详情：居中模态，头部左边轮次信息、右边图标操作。
     detail !== null ? (() => {
       const node = detail.node;
       const qHtml = renderMarkdown(node.q);
@@ -13843,54 +13893,55 @@ function App({ ctx }) {
       return h2(
         "div",
         {
-          className: "vlg-detail",
-          style: {
-            left: `${Math.min(detail.x + 18, Math.max(12, window.innerWidth - 580))}px`,
-            top: `${Math.max(12, Math.min(detail.y - 24, window.innerHeight - 260))}px`
+          className: "vlg-modal",
+          // 点遮罩空白处关闭；点面板内部不关。
+          onClick: (event) => {
+            if (event.target === event.currentTarget) onCloseDetail();
           }
         },
         h2(
           "div",
-          { className: "vlg-detail__head" },
+          { className: "vlg-detail" },
           h2(
-            "button",
-            { type: "button", className: "vlg-btn vlg-btn--primary", onClick: () => onOpen(node) },
-            "\u6253\u5F00"
-          ),
-          h2(
-            "button",
-            {
-              type: "button",
-              className: "vlg-btn",
+            "div",
+            { className: "vlg-detail__head" },
+            h2(
+              "span",
+              { className: "vlg-detail__meta" },
+              `\u7B2C ${node.turn} \u8F6E \xB7 ${node.sessionIds.length} \u4E2A\u4F1A\u8BDD${node.orphan ? " \xB7 \u5B64\u513F" : ""}`
+            ),
+            h2(IconButton, {
+              label: "\u8DF3\u8F6C",
+              icon: ICON.jump,
+              primary: true,
+              onClick: () => onOpen(node)
+            }),
+            h2(IconButton, {
+              label: "\u5206\u53C9",
+              icon: ICON.fork,
               disabled: node.endSeq === null || node.liveSessionIds.length === 0,
               onClick: () => {
                 const target = node;
                 setDetail(null);
                 void onFork(target);
               }
-            },
-            "\u5206\u53C9"
+            }),
+            h2(IconButton, { label: "\u5173\u95ED\uFF08Esc\uFF09", icon: ICON.close, onClick: onCloseDetail })
           ),
           h2(
-            "span",
-            { className: "vlg-detail__meta" },
-            `\u7B2C ${node.turn} \u8F6E \xB7 ${node.sessionIds.length} \u4E2A\u4F1A\u8BDD${node.orphan ? " \xB7 \u5B64\u513F" : ""}`
-          ),
-          h2("button", { type: "button", className: "vlg-btn", onClick: onCloseDetail }, "\u5173\u95ED")
-        ),
-        h2(
-          "div",
-          { className: "vlg-detail__body" },
-          node.q !== "" && qHtml !== null ? h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: qHtml } }) : h2(
             "div",
-            { className: "vlg-md", style: { whiteSpace: "pre-wrap" } },
-            node.q !== "" ? node.q : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"
-          ),
-          h2("hr", { className: "vlg-detail__sep" }),
-          node.a !== "" && aHtml !== null ? h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: aHtml } }) : h2(
-            "div",
-            { className: "vlg-md", style: { whiteSpace: "pre-wrap", color: "#333333" } },
-            node.a !== "" ? node.a : "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09"
+            { className: "vlg-detail__body" },
+            node.q !== "" && qHtml !== null ? h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: qHtml } }) : h2(
+              "div",
+              { className: "vlg-md", style: { whiteSpace: "pre-wrap" } },
+              node.q !== "" ? node.q : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"
+            ),
+            h2("hr", { className: "vlg-detail__sep" }),
+            node.a !== "" && aHtml !== null ? h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: aHtml } }) : h2(
+              "div",
+              { className: "vlg-md", style: { whiteSpace: "pre-wrap", color: "#333333" } },
+              node.a !== "" ? node.a : "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09"
+            )
           )
         )
       );

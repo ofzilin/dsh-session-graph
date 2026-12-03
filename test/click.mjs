@@ -1,10 +1,10 @@
 /**
  * 交互冒烟测试：在 jsdom 里真正渲染 App，覆盖
- *   1. 点「打开」→ uiWorkspace.openSession 被调用（归属会话 = 第一个）
+ *   1. 点「跳转」→ uiWorkspace.openSession 被调用（归属会话 = 第一个）
  *   2. 搜索 → 命中卡加 --hit、其余 --dim、命中词包成 .vlg-mark
- *   3. 点命中卡 → 出现 .vlg-detail，头部有「打开/分叉/关闭」，主体走 markdown
+ *   3. 点命中卡 → 出现居中的 .vlg-detail，头部图标按钮齐全，主体走 markdown
  *   4. 点「关闭」→ 详情消失
- *   5. Esc → 清空搜索，--dim 归零
+ *   5. Esc → 先关详情、再按一次清空搜索
  */
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -142,8 +142,8 @@ const hitted = () => cards().filter((card) => card.classList.contains('vlg-node-
 const buttons = [...document.querySelectorAll('button')]
 console.log('BUTTONS', JSON.stringify(buttons.map((b) => b.textContent)))
 
-const open = buttons.find((b) => b.textContent === '打开')
-if (open === undefined) throw new Error('没有渲染出「打开」按钮')
+const open = buttons.find((b) => b.textContent === '跳转')
+if (open === undefined) throw new Error('没有渲染出「跳转」按钮')
 
 await act(async () => {
   open.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
@@ -151,8 +151,8 @@ await act(async () => {
 await settle()
 
 console.log('OPENED', JSON.stringify(opened), 'SELECTED', JSON.stringify(selected))
-if (opened.length === 0) throw new Error('点击「打开」没有触发 openSession')
-if (opened[0] !== 's1') throw new Error(`「打开」应打开归属会话 s1，实际 ${opened[0]}`)
+if (opened.length === 0) throw new Error('点击「跳转」没有触发 openSession')
+if (opened[0] !== 's1') throw new Error(`「跳转」应打开归属会话 s1，实际 ${opened[0]}`)
 
 /* ------------------------------ 2. 搜索 ------------------------------ */
 
@@ -186,16 +186,17 @@ await settle()
 const detail = document.querySelector('.vlg-detail')
 if (detail === null) throw new Error('点卡片没有出现详情面板')
 if (!detail.textContent.includes('被命中的回答')) throw new Error('详情里没有完整回答')
-const detailButtons = [...detail.querySelectorAll('button')].map((b) => b.textContent)
-for (const label of ['打开', '分叉', '关闭']) {
-  if (!detailButtons.includes(label)) throw new Error(`详情头部缺少「${label}」`)
+const detailButtons = [...detail.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))
+for (const label of ['跳转', '分叉', '关闭（Esc）']) {
+  if (!detailButtons.includes(label)) throw new Error(`详情头部缺少「${label}」，实际 ${detailButtons.join('/')}`)
 }
 const detailMeta = detail.querySelector('.vlg-detail__meta')
 if (detailMeta === null || !detailMeta.textContent.includes('第 2 轮')) throw new Error('详情头部没有轮次信息')
 if (detail.querySelector('.vlg-md') === null) throw new Error('详情主体没有按 markdown 渲染')
+if (detail.closest('.vlg-modal') === null) throw new Error('详情没有放在居中遮罩层里')
 
 // 头部「关闭」收起详情。
-const closeButton = [...detail.querySelectorAll('button')].find((b) => b.textContent === '关闭')
+const closeButton = [...detail.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '关闭（Esc）')
 await act(async () => {
   closeButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
@@ -204,6 +205,21 @@ if (document.querySelector('.vlg-detail') !== null) throw new Error('点「关�
 
 /* ------------------------------ 4. Esc ------------------------------ */
 
+// 详情打开时，第一次 Esc 只关详情，搜索保留。
+await act(async () => {
+  hitted()[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await settle()
+if (document.querySelector('.vlg-detail') === null) throw new Error('重新点卡片后详情没有出现')
+await act(async () => {
+  window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }))
+})
+await settle()
+if (document.querySelector('.vlg-detail') !== null) throw new Error('第一次 Esc 没有关掉详情')
+if (search.value !== 'Q2') throw new Error('第一次 Esc 不应清空搜索')
+if (hitted().length !== 1) throw new Error('第一次 Esc 不应清掉命中')
+
+// 第二次 Esc 才清空搜索。
 await act(async () => {
   window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }))
 })
