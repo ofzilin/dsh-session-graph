@@ -193,6 +193,11 @@ for (const label of ['跳转', '分叉', '关闭（Esc）']) {
 const detailMeta = detail.querySelector('.vlg-detail__meta')
 if (detailMeta === null || !detailMeta.textContent.includes('第 2 轮')) throw new Error('详情头部没有轮次信息')
 if (detail.querySelector('.vlg-md') === null) throw new Error('详情主体没有按 markdown 渲染')
+const detailMarks = [...detail.querySelectorAll('.vlg-mark')]
+if (detailMarks.length === 0) throw new Error('详情里没有高亮命中词')
+if (!detailMarks.every((mark) => mark.textContent.toLowerCase() === 'q2')) {
+  throw new Error(`详情高亮内容不对：${detailMarks.map((m) => m.textContent).join('/')}`)
+}
 if (detail.closest('.vlg-modal') === null) throw new Error('详情没有放在居中遮罩层里')
 
 // 头部「关闭」收起详情。

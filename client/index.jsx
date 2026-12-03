@@ -93,6 +93,45 @@ function renderMarkdown(text) {
   }
 }
 
+/** 在已消毒的 HTML 里给命中词包 <mark>（只动文本节点，不碰标签）。 */
+function highlightHtml(html, query) {
+  if (html === null || html === '') return html
+  const needle = String(query ?? '').trim().toLowerCase()
+  if (needle === '') return html
+  const doc = document.implementation.createHTMLDocument('')
+  const root = doc.createElement('div')
+  root.innerHTML = html
+  // 收集文本节点（自己走一遍，不依赖 DOMParser / NodeFilter 全局）。
+  const targets = []
+  const collect = (element) => {
+    for (const child of Array.from(element.childNodes)) {
+      if (child.nodeType === 3) targets.push(child)
+      else if (child.nodeType === 1) collect(child)
+    }
+  }
+  collect(root)
+  const matched = targets.filter((node) => node.nodeValue.toLowerCase().includes(needle))
+  for (const node of matched) {
+    const text = node.nodeValue
+    const lower = text.toLowerCase()
+    const frag = doc.createDocumentFragment()
+    let at = lower.indexOf(needle)
+    let index = 0
+    while (at !== -1) {
+      if (at > index) frag.appendChild(doc.createTextNode(text.slice(index, at)))
+      const mark = doc.createElement('mark')
+      mark.className = 'vlg-mark'
+      mark.textContent = text.slice(at, at + needle.length)
+      frag.appendChild(mark)
+      index = at + needle.length
+      at = lower.indexOf(needle, index)
+    }
+    if (index < text.length) frag.appendChild(doc.createTextNode(text.slice(index)))
+    node.parentNode.replaceChild(frag, node)
+  }
+  return root.innerHTML
+}
+
 /* --------------------------------- 样式 --------------------------------- */
 
 const OUR_CSS = `
@@ -834,8 +873,9 @@ export function App({ ctx }) {
     detail !== null
       ? (() => {
           const node = detail.node
-          const qHtml = renderMarkdown(node.q)
-          const aHtml = renderMarkdown(node.a)
+          const needle = query.trim()
+          const qHtml = highlightHtml(renderMarkdown(node.q), needle)
+          const aHtml = highlightHtml(renderMarkdown(node.a), needle)
           return h(
             'div',
             {
@@ -882,7 +922,7 @@ export function App({ ctx }) {
                   : h(
                       'div',
                       { className: 'vlg-md', style: { whiteSpace: 'pre-wrap' } },
-                      node.q !== '' ? node.q : '（没有提问文本）',
+                      h(Marked, { text: node.q !== '' ? node.q : '（没有提问文本）', query: needle }),
                     ),
                 h('hr', { className: 'vlg-detail__sep' }),
                 node.a !== '' && aHtml !== null
@@ -890,7 +930,7 @@ export function App({ ctx }) {
                   : h(
                       'div',
                       { className: 'vlg-md', style: { whiteSpace: 'pre-wrap', color: '#333333' } },
-                      node.a !== '' ? node.a : '（还没有回答）',
+                      h(Marked, { text: node.a !== '' ? node.a : '（还没有回答）', query: needle }),
                     ),
               ),
             ),

@@ -13214,6 +13214,42 @@ function renderMarkdown(text2) {
     return null;
   }
 }
+function highlightHtml(html2, query) {
+  if (html2 === null || html2 === "") return html2;
+  const needle = String(query ?? "").trim().toLowerCase();
+  if (needle === "") return html2;
+  const doc = document.implementation.createHTMLDocument("");
+  const root2 = doc.createElement("div");
+  root2.innerHTML = html2;
+  const targets = [];
+  const collect = (element) => {
+    for (const child of Array.from(element.childNodes)) {
+      if (child.nodeType === 3) targets.push(child);
+      else if (child.nodeType === 1) collect(child);
+    }
+  };
+  collect(root2);
+  const matched = targets.filter((node) => node.nodeValue.toLowerCase().includes(needle));
+  for (const node of matched) {
+    const text2 = node.nodeValue;
+    const lower2 = text2.toLowerCase();
+    const frag = doc.createDocumentFragment();
+    let at2 = lower2.indexOf(needle);
+    let index2 = 0;
+    while (at2 !== -1) {
+      if (at2 > index2) frag.appendChild(doc.createTextNode(text2.slice(index2, at2)));
+      const mark = doc.createElement("mark");
+      mark.className = "vlg-mark";
+      mark.textContent = text2.slice(at2, at2 + needle.length);
+      frag.appendChild(mark);
+      index2 = at2 + needle.length;
+      at2 = lower2.indexOf(needle, index2);
+    }
+    if (index2 < text2.length) frag.appendChild(doc.createTextNode(text2.slice(index2)));
+    node.parentNode.replaceChild(frag, node);
+  }
+  return root2.innerHTML;
+}
 var OUR_CSS = `
 .vlg-root { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #ffffff; color: #111111; }
 .vlg-head { position: relative; z-index: 10; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #ffffff; border-bottom: 1px solid #e4e4e4; box-shadow: 0 2px 6px rgba(0, 0, 0, .06); flex-wrap: wrap; }
@@ -13888,8 +13924,9 @@ function App({ ctx }) {
     // 点卡片打开的详情：居中模态，头部左边轮次信息、右边图标操作。
     detail !== null ? (() => {
       const node = detail.node;
-      const qHtml = renderMarkdown(node.q);
-      const aHtml = renderMarkdown(node.a);
+      const needle = query.trim();
+      const qHtml = highlightHtml(renderMarkdown(node.q), needle);
+      const aHtml = highlightHtml(renderMarkdown(node.a), needle);
       return h2(
         "div",
         {
@@ -13934,13 +13971,13 @@ function App({ ctx }) {
             node.q !== "" && qHtml !== null ? h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: qHtml } }) : h2(
               "div",
               { className: "vlg-md", style: { whiteSpace: "pre-wrap" } },
-              node.q !== "" ? node.q : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"
+              h2(Marked, { text: node.q !== "" ? node.q : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09", query: needle })
             ),
             h2("hr", { className: "vlg-detail__sep" }),
             node.a !== "" && aHtml !== null ? h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: aHtml } }) : h2(
               "div",
               { className: "vlg-md", style: { whiteSpace: "pre-wrap", color: "#333333" } },
-              node.a !== "" ? node.a : "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09"
+              h2(Marked, { text: node.a !== "" ? node.a : "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09", query: needle })
             )
           )
         )
