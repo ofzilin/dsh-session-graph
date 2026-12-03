@@ -2,8 +2,9 @@
  * 交互冒烟测试：在 jsdom 里真正渲染 App，覆盖
  *   1. 点「打开」→ uiWorkspace.openSession 被调用（归属会话 = 第一个）
  *   2. 搜索 → 命中卡加 --hit、其余 --dim、命中词包成 .vlg-mark
- *   3. 悬停命中卡 → 出现 .vlg-preview 且含完整回答
- *   4. Esc → 清空搜索，--dim 归零
+ *   3. 点命中卡 → 出现 .vlg-detail，头部有「打开/分叉/关闭」，主体走 markdown
+ *   4. 点「关闭」→ 详情消失
+ *   5. Esc → 清空搜索，--dim 归零
  */
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -174,19 +175,32 @@ if (hitted().length !== 1) throw new Error(`应 1 张命中，实际 ${hitted().
 if (dimmed().length !== 2) throw new Error(`应 2 张淡出，实际 ${dimmed().length}`)
 if (marks.length === 0) throw new Error('命中词没有高亮')
 
-/* ---------------------------- 3. 悬停预览 ---------------------------- */
+/* ------------------------ 3. 点卡片打开详情 ------------------------ */
 
 const hitCard = hitted()[0]
 await act(async () => {
-  hitCard.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }))
+  hitCard.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await settle()
 
-const preview = document.querySelector('.vlg-preview')
-if (preview === null) throw new Error('悬停没有出现预览浮层')
-if (!preview.textContent.includes('被命中的回答')) throw new Error('预览里没有完整回答')
-const previewOpen = [...preview.querySelectorAll('button')].find((b) => b.textContent === '打开')
-if (previewOpen === undefined) throw new Error('预览浮层缺少「打开」')
+const detail = document.querySelector('.vlg-detail')
+if (detail === null) throw new Error('点卡片没有出现详情面板')
+if (!detail.textContent.includes('被命中的回答')) throw new Error('详情里没有完整回答')
+const detailButtons = [...detail.querySelectorAll('button')].map((b) => b.textContent)
+for (const label of ['打开', '分叉', '关闭']) {
+  if (!detailButtons.includes(label)) throw new Error(`详情头部缺少「${label}」`)
+}
+const detailMeta = detail.querySelector('.vlg-detail__meta')
+if (detailMeta === null || !detailMeta.textContent.includes('第 2 轮')) throw new Error('详情头部没有轮次信息')
+if (detail.querySelector('.vlg-md') === null) throw new Error('详情主体没有按 markdown 渲染')
+
+// 头部「关闭」收起详情。
+const closeButton = [...detail.querySelectorAll('button')].find((b) => b.textContent === '关闭')
+await act(async () => {
+  closeButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await settle()
+if (document.querySelector('.vlg-detail') !== null) throw new Error('点「关闭」之后详情没有消失')
 
 /* ------------------------------ 4. Esc ------------------------------ */
 

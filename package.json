@@ -42,5 +42,9 @@
     "@xyflow/react": "^12.8.6",
     "esbuild": "^0.25.0",
     "jsdom": "^29.1.1"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.0"
   }
 }

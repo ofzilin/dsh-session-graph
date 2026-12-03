@@ -10,6 +10,8 @@
  * 构建：build.mjs 用 esbuild 把本文件（含 @xyflow/react）打成单文件 client.js。
  */
 import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 import {
   Background,
   Controls,
@@ -82,6 +84,15 @@ function scrollToTurn(turn) {
   setTimeout(() => attempt(6), 120)
 }
 
+/** 把 markdown 渲染成安全 HTML；失败时返回 null，调用方退回纯文本。 */
+function renderMarkdown(text) {
+  try {
+    return DOMPurify.sanitize(marked.parse(String(text ?? ''), { async: false }))
+  } catch {
+    return null
+  }
+}
+
 /* --------------------------------- 样式 --------------------------------- */
 
 const OUR_CSS = `
@@ -120,11 +131,25 @@ const OUR_CSS = `
 .vlg-chip--warn { background: #fdecec; color: #a21818; }
 .vlg-chip--session { cursor: pointer; background: #ffffff; border: 1px solid #d6d6d6; }
 .vlg-chip--session[data-on="true"] { border-color: #111111; color: #111111; font-weight: 600; }
-.vlg-preview { position: fixed; z-index: 40; width: 520px; max-width: calc(100vw - 24px); max-height: 60vh; overflow: auto; padding: 12px 14px; border-radius: 10px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 12px 36px rgba(0, 0, 0, .18); font-size: 12px; line-height: 1.5; color: #111111; }
-.vlg-preview__meta { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; }
-.vlg-preview__q { font-weight: 600; margin: 6px 0; white-space: pre-wrap; }
-.vlg-preview__a { white-space: pre-wrap; color: #333333; }
-.vlg-preview__acts { display: flex; gap: 8px; margin-top: 10px; }
+.vlg-detail { position: fixed; z-index: 40; width: 560px; max-width: calc(100vw - 24px); max-height: 68vh; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 12px 36px rgba(0, 0, 0, .18); color: #111111; }
+.vlg-detail__head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid #ececec; background: #ffffff; border-radius: 12px 12px 0 0; }
+.vlg-detail__meta { font-size: 10px; color: #8a8a8a; letter-spacing: .04em; margin-left: auto; }
+.vlg-detail__body { flex: 1 1 auto; overflow: auto; padding: 12px 14px; }
+.vlg-detail__sep { border: none; border-top: 1px solid #ececec; margin: 12px 0; }
+.vlg-node__close { position: absolute; top: 4px; right: 6px; padding: 1px 6px; font-size: 10px; }
+.vlg-md { font-size: 12.5px; line-height: 1.6; color: #222222; word-break: break-word; }
+.vlg-md > :first-child { margin-top: 0; }
+.vlg-md h1, .vlg-md h2, .vlg-md h3, .vlg-md h4 { margin: 10px 0 6px; font-size: 13px; line-height: 1.4; color: #111111; }
+.vlg-md p { margin: 0 0 8px; }
+.vlg-md ul, .vlg-md ol { margin: 0 0 8px; padding-left: 20px; }
+.vlg-md li { margin: 2px 0; }
+.vlg-md code { background: #f3f3f3; padding: 1px 4px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+.vlg-md pre { background: #f6f6f6; border: 1px solid #ececec; border-radius: 8px; padding: 10px; overflow: auto; }
+.vlg-md pre code { background: none; padding: 0; }
+.vlg-md blockquote { margin: 0 0 8px; padding: 2px 10px; border-left: 3px solid #d6d6d6; color: #555555; }
+.vlg-md table { border-collapse: collapse; margin: 0 0 8px; }
+.vlg-md th, .vlg-md td { border: 1px solid #e4e4e4; padding: 3px 8px; font-size: 11.5px; }
+.vlg-md a { color: #1a56c4; }
 .vlg-pop { position: absolute; top: 52px; right: 14px; z-index: 20; width: 280px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid #e0e0e0; background: #ffffff; box-shadow: 0 10px 30px rgba(0, 0, 0, .12); color: #111111; }
 .vlg-pop label { font-size: 11px; color: #777777; }
 .vlg-flow .react-flow__attribution { display: none; }
@@ -178,12 +203,29 @@ function TurnNode({ data }) {
       className,
       // 卡片底色跟着所属会话走，分叉后换色。
       style: node.bg === undefined ? undefined : { background: node.bg },
-      onMouseEnter: (event) => data.onHover(node, event),
-      onMouseLeave: () => data.onLeave(),
+      onClick: (event) => data.onOpenDetail(node, event),
     },
     h(Handle, { id: 't', type: 'target', position: Position.Top, className: 'vlg-handle' }),
     h(Handle, { id: 'b', type: 'source', position: Position.Bottom, className: 'vlg-handle' }),
-    hit && data.hitTotal > 1 ? h('span', { className: 'vlg-node__hit' }, `${data.hitIndex}/${data.hitTotal}`) : null,
+    // 详情打开时，右上角让位给「关闭」。
+    data.open === true
+      ? h(
+          'button',
+          {
+            type: 'button',
+            className: 'vlg-btn vlg-node__close nodrag nopan',
+            title: '关闭详情',
+            onPointerDown: (event) => { event.stopPropagation() },
+            onClick: (event) => {
+              event.stopPropagation()
+              data.onCloseDetail()
+            },
+          },
+          '关闭',
+        )
+      : hit && data.hitTotal > 1
+        ? h('span', { className: 'vlg-node__hit' }, `${data.hitIndex}/${data.hitTotal}`)
+        : null,
     h('div', { className: 'vlg-node__turn' }, `第 ${node.turn} 轮`),
     h('div', { className: 'vlg-node__q' }, node.q !== '' ? h(Marked, { text: node.q, query }) : '（没有提问文本）'),
     node.a !== ''
@@ -287,11 +329,10 @@ export function App({ ctx }) {
   // 搜索与过滤：query 是匹配条件，sessionFilter 是范围，两者取交集。
   const [query, setQuery] = useState('')
   const [sessionFilter, setSessionFilter] = useState(null)
-  const [hover, setHover] = useState(null)
+  const [detail, setDetail] = useState(null)
   const [hitIndex, setHitIndex] = useState(0)
   const searchRef = useRef(null)
   const flowRef = useRef(null)
-  const hideTimer = useRef(null)
   // 连点保护：setBusy 要等下一次渲染才生效，双击会开两个会话。
   const actionLock = useRef(false)
   const [draft, setDraft] = useState({ workspacePath: '', title: '' })
@@ -417,7 +458,7 @@ export function App({ ctx }) {
         setError('这一轮没有可打开的会话')
         return
       }
-      setHover(null)
+      setDetail(null)
       setError(openSession(ctx, sessionId))
       scrollToTurn(node.turn)
     },
@@ -426,33 +467,19 @@ export function App({ ctx }) {
 
   const onOpenSession = useCallback(
     (node, sessionId) => {
-      setHover(null)
+      setDetail(null)
       setError(openSession(ctx, sessionId))
       scrollToTurn(node.turn)
     },
     [ctx],
   )
 
-  const onHover = useCallback((node, event) => {
-    if (hideTimer.current !== null) {
-      clearTimeout(hideTimer.current)
-      hideTimer.current = null
-    }
-    setHover({ node, x: event.clientX, y: event.clientY })
+  // 点击卡片打开详情（不再悬停触发）；点另一张卡会换过去。
+  const onOpenDetail = useCallback((node, event) => {
+    setDetail({ node, x: event.clientX, y: event.clientY })
   }, [])
 
-  const keepHover = useCallback(() => {
-    if (hideTimer.current !== null) {
-      clearTimeout(hideTimer.current)
-      hideTimer.current = null
-    }
-  }, [])
-
-  // 延迟消失，让鼠标能从卡片移到浮层里点「打开 / 分叉」。
-  const onLeave = useCallback(() => {
-    if (hideTimer.current !== null) clearTimeout(hideTimer.current)
-    hideTimer.current = setTimeout(() => setHover(null), 200)
-  }, [])
+  const onCloseDetail = useCallback(() => setDetail(null), [])
 
   const onFork = useCallback(
     async (node) => {
@@ -555,8 +582,10 @@ export function App({ ctx }) {
         onOpen,
         onOpenSession,
         onFork,
-        onHover,
-        onLeave,
+        onOpenDetail,
+        onCloseDetail,
+        // 详情打开时，这张卡右上角显示「关闭」。
+        open: detail?.node.id === node.id,
         query: query.trim(),
         hit: hitOrder.has(node.id),
         hitIndex: (hitOrder.get(node.id) ?? 0) + 1,
@@ -569,7 +598,7 @@ export function App({ ctx }) {
       // 让整张卡片点不中（点击会漏到画布层）。显式改回来。
       style: { pointerEvents: 'all' },
     }))
-  }, [graph, hitIds, hitOrder, dimIds, onFork, onHover, onLeave, onOpen, onOpenSession, query])
+  }, [detail, graph, hitIds, hitOrder, dimIds, onCloseDetail, onFork, onOpen, onOpenDetail, onOpenSession, query])
 
   const flowEdges = useMemo(() => {
     const edges = graph?.edges ?? []
@@ -747,50 +776,71 @@ export function App({ ctx }) {
           ),
         )
       : null,
-    // 悬停预览：搜索命中多张卡时，先在这看清内容，再决定点哪张的「打开」。
-    hover !== null
-      ? h(
-          'div',
-          {
-            className: 'vlg-preview',
-            style: {
-              left: `${Math.min(hover.x + 18, Math.max(12, window.innerWidth - 560))}px`,
-              top: `${Math.max(12, Math.min(hover.y - 24, window.innerHeight - 220))}px`,
-            },
-            onMouseEnter: keepHover,
-            onMouseLeave: onLeave,
-          },
-          h(
+    // 点卡片打开的详情面板：头部固定「打开 / 分叉 / 关闭」，主体按 markdown 渲染。
+    detail !== null
+      ? (() => {
+          const node = detail.node
+          const qHtml = renderMarkdown(node.q)
+          const aHtml = renderMarkdown(node.a)
+          return h(
             'div',
-            { className: 'vlg-preview__meta' },
-            `第 ${hover.node.turn} 轮 · ${hover.node.sessionIds.length} 个会话${hover.node.orphan ? ' · 孤儿' : ''}`,
-          ),
-          h('div', { className: 'vlg-preview__q' }, hover.node.q !== '' ? hover.node.q : '（没有提问文本）'),
-          h('div', { className: 'vlg-preview__a' }, hover.node.a !== '' ? hover.node.a : '（还没有回答）'),
-          h(
-            'div',
-            { className: 'vlg-preview__acts' },
-            h(
-              'button',
-              { type: 'button', className: 'vlg-btn vlg-btn--primary', onClick: () => onOpen(hover.node) },
-              '打开',
-            ),
-            h(
-              'button',
-              {
-                type: 'button',
-                className: 'vlg-btn',
-                disabled: hover.node.endSeq === null || hover.node.liveSessionIds.length === 0,
-                onClick: () => {
-                  const node = hover.node
-                  setHover(null)
-                  void onFork(node)
-                },
+            {
+              className: 'vlg-detail',
+              style: {
+                left: `${Math.min(detail.x + 18, Math.max(12, window.innerWidth - 580))}px`,
+                top: `${Math.max(12, Math.min(detail.y - 24, window.innerHeight - 260))}px`,
               },
-              '分叉',
+            },
+            h(
+              'div',
+              { className: 'vlg-detail__head' },
+              h(
+                'button',
+                { type: 'button', className: 'vlg-btn vlg-btn--primary', onClick: () => onOpen(node) },
+                '打开',
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'vlg-btn',
+                  disabled: node.endSeq === null || node.liveSessionIds.length === 0,
+                  onClick: () => {
+                    const target = node
+                    setDetail(null)
+                    void onFork(target)
+                  },
+                },
+                '分叉',
+              ),
+              h(
+                'span',
+                { className: 'vlg-detail__meta' },
+                `第 ${node.turn} 轮 · ${node.sessionIds.length} 个会话${node.orphan ? ' · 孤儿' : ''}`,
+              ),
+              h('button', { type: 'button', className: 'vlg-btn', onClick: onCloseDetail }, '关闭'),
             ),
-          ),
-        )
+            h(
+              'div',
+              { className: 'vlg-detail__body' },
+              node.q !== '' && qHtml !== null
+                ? h('div', { className: 'vlg-md', dangerouslySetInnerHTML: { __html: qHtml } })
+                : h(
+                    'div',
+                    { className: 'vlg-md', style: { whiteSpace: 'pre-wrap' } },
+                    node.q !== '' ? node.q : '（没有提问文本）',
+                  ),
+              h('hr', { className: 'vlg-detail__sep' }),
+              node.a !== '' && aHtml !== null
+                ? h('div', { className: 'vlg-md', dangerouslySetInnerHTML: { __html: aHtml } })
+                : h(
+                    'div',
+                    { className: 'vlg-md', style: { whiteSpace: 'pre-wrap', color: '#333333' } },
+                    node.a !== '' ? node.a : '（还没有回答）',
+                  ),
+            ),
+          )
+        })()
       : null,
     h(
       'div',
