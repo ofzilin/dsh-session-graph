@@ -158,7 +158,7 @@ const OUR_CSS = `
 .vlg-canvas { flex: 1; min-height: 0; position: relative; background: #ffffff; }
 .vlg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #666666; font-size: 13px; text-align: center; padding: 24px; }
 .vlg-empty h2 { font-size: 15px; color: #111111; margin: 0; }
-.vlg-node { position: relative; width: 260px; border-radius: 10px; border: 1px solid #d6d6d6; background: #ffffff; padding: 10px 12px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); font-size: 12px; color: #111111; transition: opacity .15s ease, box-shadow .15s ease; }
+.vlg-node { position: relative; box-sizing: border-box; width: 260px; height: 210px; display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; border: 1px solid #d6d6d6; background: #ffffff; padding: 10px 12px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .06); font-size: 12px; color: #111111; transition: opacity .15s ease, box-shadow .15s ease; }
 .vlg-node--dim { opacity: .2; }
 .vlg-node--hit { border-color: #111111; box-shadow: 0 0 0 2px rgba(17, 17, 17, .14), 0 2px 8px rgba(0, 0, 0, .06); }
 .vlg-node--orphan { border-style: dashed; opacity: .72; }
@@ -168,7 +168,7 @@ const OUR_CSS = `
 .vlg-node__q { font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .vlg-node__a { margin-top: 5px; line-height: 1.35; color: #444444; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .vlg-node__a--pending { font-style: italic; color: #9a9a9a; }
-.vlg-node__foot { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.vlg-node__foot { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; }
 .vlg-node__sessions { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
 .vlg-mark { background: #fff2a8; color: #111111; padding: 0 1px; border-radius: 2px; }
 .vlg-chip { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #f0f0f0; color: #555555; }
