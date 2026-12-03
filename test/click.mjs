@@ -1,6 +1,9 @@
 /**
- * 点击测试：在 jsdom 里真正渲染 App，点「打开」，看 uiWorkspace.openSession 有没有被调用。
- * 目的：定位“卡片按钮点了没反应”是在渲染层还是在事件层。
+ * 交互冒烟测试：在 jsdom 里真正渲染 App，覆盖
+ *   1. 点「打开」→ uiWorkspace.openSession 被调用（归属会话 = 第一个）
+ *   2. 搜索 → 命中卡加 --hit、其余 --dim、命中词包成 .vlg-mark
+ *   3. 悬停命中卡 → 出现 .vlg-preview 且含完整回答
+ *   4. Esc → 清空搜索，--dim 归零
  */
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -48,16 +51,30 @@ const plugin = spec.factory(require)
 
 /* ------------------------------- 桩数据 ------------------------------- */
 
+const NODES = [
+  {
+    id: 't1', turn: 1, x: 40, y: 40, q: 'Q1 提问内容', a: 'A1 回答内容',
+    sessionIds: ['s1'], liveSessionIds: ['s1'], orphan: false, endSeq: 10,
+  },
+  {
+    id: 't2', turn: 2, x: 40, y: 240, q: 'Q2 换个问题', a: 'A2 这是被命中的回答',
+    sessionIds: ['s1'], liveSessionIds: ['s1'], orphan: false, endSeq: 30,
+  },
+  {
+    id: 't3', turn: 3, x: 40, y: 440, q: 'Q3 继续追问', a: 'A3 收尾',
+    sessionIds: ['s1'], liveSessionIds: ['s1'], orphan: false, endSeq: 50,
+  },
+]
+
 const GRAPH = {
   page: { id: 'pg_1', title: 'T', workspacePath: 'ws-root', rootSessionId: 's1' },
   graph: {
-    nodes: [
-      {
-        id: 't1', turn: 1, x: 40, y: 40, q: 'Q1 提问内容', a: 'A1 回答内容',
-        sessionIds: ['s1'], liveSessionIds: ['s1'], orphan: false, endSeq: 10,
-      },
+    nodes: NODES,
+    edges: [
+      { id: 't1>t2', source: 't1', target: 't2', color: '#5b7fbf', orphan: false },
+      { id: 't2>t3', source: 't2', target: 't3', color: '#5b7fbf', orphan: false },
     ],
-    edges: [],
+    sessions: [{ sessionId: 's1', kind: 'root', missing: false, archived: false, turnCount: 3 }],
   },
 }
 
@@ -82,7 +99,7 @@ const ctx = {
   slots: {
     inject(name, fn) { fn() },
     register(options, component) {
-      if ((options.name === 'main')) mainComponent = component
+      if (options.name === 'main') mainComponent = component
       return () => {}
     },
   },
@@ -109,21 +126,78 @@ await act(async () => {
   await new Promise((resolve) => setTimeout(resolve, 120))
 })
 
+const settle = async (ms = 40) => {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms))
+  })
+}
+
+const cards = () => [...document.querySelectorAll('.vlg-node')]
+const dimmed = () => cards().filter((card) => card.classList.contains('vlg-node--dim'))
+const hitted = () => cards().filter((card) => card.classList.contains('vlg-node--hit'))
+
+/* ------------------------------ 1. 打开 ------------------------------ */
+
 const buttons = [...document.querySelectorAll('button')]
-const labels = buttons.map((b) => b.textContent)
-console.log('BUTTONS', JSON.stringify(labels))
+console.log('BUTTONS', JSON.stringify(buttons.map((b) => b.textContent)))
 
 const open = buttons.find((b) => b.textContent === '打开')
 if (open === undefined) throw new Error('没有渲染出「打开」按钮')
 
-console.log('DISABLED', open.disabled)
 await act(async () => {
   open.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
-await act(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-})
+await settle()
 
 console.log('OPENED', JSON.stringify(opened), 'SELECTED', JSON.stringify(selected))
 if (opened.length === 0) throw new Error('点击「打开」没有触发 openSession')
+if (opened[0] !== 's1') throw new Error(`「打开」应打开归属会话 s1，实际 ${opened[0]}`)
+
+/* ------------------------------ 2. 搜索 ------------------------------ */
+
+if (cards().length !== 3) throw new Error(`应渲染 3 张卡片，实际 ${cards().length}`)
+if (dimmed().length !== 0 || hitted().length !== 0) throw new Error('初始状态不应有命中/淡出')
+
+const search = document.querySelector('.vlg-search')
+if (search === null) throw new Error('没有搜索框')
+const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+
+await act(async () => {
+  setValue.call(search, 'Q2')
+  search.dispatchEvent(new window.Event('input', { bubbles: true }))
+})
+await settle()
+
+const marks = [...document.querySelectorAll('.vlg-mark')]
+console.log('SEARCH', JSON.stringify({ cards: cards().length, hit: hitted().length, dim: dimmed().length, marks: marks.length }))
+if (hitted().length !== 1) throw new Error(`应 1 张命中，实际 ${hitted().length}`)
+if (dimmed().length !== 2) throw new Error(`应 2 张淡出，实际 ${dimmed().length}`)
+if (marks.length === 0) throw new Error('命中词没有高亮')
+
+/* ---------------------------- 3. 悬停预览 ---------------------------- */
+
+const hitCard = hitted()[0]
+await act(async () => {
+  hitCard.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }))
+})
+await settle()
+
+const preview = document.querySelector('.vlg-preview')
+if (preview === null) throw new Error('悬停没有出现预览浮层')
+if (!preview.textContent.includes('被命中的回答')) throw new Error('预览里没有完整回答')
+const previewOpen = [...preview.querySelectorAll('button')].find((b) => b.textContent === '打开')
+if (previewOpen === undefined) throw new Error('预览浮层缺少「打开」')
+
+/* ------------------------------ 4. Esc ------------------------------ */
+
+await act(async () => {
+  window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }))
+})
+await settle()
+
+if (dimmed().length !== 0) throw new Error('Esc 之后仍在淡出')
+if (document.querySelector('.vlg-mark') !== null) throw new Error('Esc 之后仍有高亮')
+if (search.value !== '') throw new Error('Esc 之后搜索框没有清空')
+
 console.log('CLICK_OK')
+console.log('SEARCH_OK')
