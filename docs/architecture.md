@@ -96,6 +96,7 @@ flowchart LR
 | `fork` | `{workspacePath, pageId, sessionId, atSeq}` | `{sessionId, title}` | 复制前缀建子会话并改名 |
 | `delete` | `{workspacePath, pageId}` | `{ok:true}` | 删页记录 + 图谱缓存，**不删会话** |
 | `rename` | `{workspacePath, pageId, title}` | `{title}` | 改页名（UI 暂未使用） |
+| `prune` | `{workspacePath, pageId}` | `{removed[], remaining}` | 摘掉 `pages.json` 里读不到日志的会话，清图谱缓存；不动会话数据 |
 
 鉴权沿用 DSH 的连接层：handler 开头 `ctx.connection.requestRejection(req)`，非空即 403。所有路由注册都包在 `ctx.effect(...)` 里，插件卸载时自动摘除。
 
@@ -117,25 +118,33 @@ fingerprint 是 32 位 FNV-1a 的 base36 输出。为什么不用纯 `t${seq}`�
 
 `buildPageGraph` 对所有会话并行 `readSession`，逐个解析 turn，用 `parent` 串成链（每个会话第一个 turn 的 parent 为 `null`）。节点以 id 去重，命中就把 sessionId 并进 `sessionIds`，并记下 `live`（是否本次真读到）。
 
-### 4.3 泳道：分支向右长
+### 4.3 泳道：一个会话一列
 
-不允许两条分支重叠，也不允许连线交叉：
+一个会话的卡片从 `Q1` 往下排在同一列，分叉从父列右侧长出来：
 
 ```
-lane 0:  Q1 ── Q2 ── Q3
-                  └── Q3'   lane 1
+lane 0:  Q1 ── Q2 ── Q3        （根会话）
+                └── Q3'        （lane 1，分叉越晚越靠左）
+lane 2:      Q1 ── Q2 ── Q3    （更早的分叉）
 ```
 
-`pickLane(parentLane, depth, laneLastDepth)`：分支从父泳道 **右侧** 找第一条「在该深度之后已经空闲」（`laneLastDepth[l] <= depth - 1`）的泳道，找不到就新增一条。主线始终留在 lane 0。代价是分支多了以后图会变宽，需要横向滚动 —— 这是可接受的，因为图谱的问答通常只有个位数分支。
+分配规则（`assignLane`）：
+
+1. 列 **独占**，不复用 —— 这样「同一会话的 turn 从上到下对齐」，中间的轮次空了就空着，不会出现「A2 上面没东西」的错位。
+2. 父会话的子节点先按「该分支第一张卡片所在轮次」**降序**（越晚分叉越靠左），再按创建顺序。
+3. 子会话的列 = 从 `父列 + 1` 开始的第一条未占用列；没有父会话的（根或父会话已不在）从 0 开始找。
+4. **读不到日志的会话不占列**（`deadSessions`）：否则删掉的会话会在图上留下整列空洞。
+
+代价是图形会变宽，需要横向滚动 —— 可接受，因为图谱的问答通常只有个位数分支。
 
 ### 4.4 坐标
 
 ```
-x = 40 + lane * COLUMN_WIDTH      // COLUMN_WIDTH = 340
-y = 40 + (turn - 1) * ROW_HEIGHT  // ROW_HEIGHT = 180
+x = 40 + lane * COLUMN_WIDTH      // COLUMN_WIDTH = 300（卡片 260 + 40 间距）
+y = 40 + (turn - 1) * ROW_HEIGHT  // ROW_HEIGHT = 260（卡片 210 + 50 间距）
 ```
 
-常量依据实测卡片尺寸（约 260×130）+ 间距，改卡片样式时**必须同步改这两个常量**，否则卡片会贴边甚至重叠 —— 这是最初「连线混乱」的直接原因。
+卡片是 `box-sizing: border-box; width: 260px; height: 210px`，改卡片尺寸时**必须同步改这两个常量**，否则卡片会贴边甚至重叠 —— 这是最初「连线混乱」的直接原因。
 
 ### 4.5 颜色
 
@@ -213,7 +222,7 @@ esbuild 配置：`format: 'cjs'`、`bundle: true`、`jsxFactory: 'h'`、`jsxFrag
 
 ## 8. 并发与一致性
 
-- `lib/store.js` 的 `withPages(root, task)` 按工作区维护 Promise 链，把 `create`/`fork`/`delete`/`rename` 的「读-改-写」串起来。没有它，连点两次「分叉」会互相覆盖 `pages.json`。
+- `lib/store.js` 的 `withPages(root, task)` 按工作区维护 Promise 链，把 `create`/`fork`/`delete`/`prune`/`rename` 的「读-改-写」串起来。没有它，连点两次「分叉」会互相覆盖 `pages.json`。
 - 所有写入都是「临时文件 + rename」，即使进程被杀也不会留下半个 JSON。
 - 图谱缓存不是事务的：`page` 构建完就覆盖，不需要和 `pages.json` 保持一致。
 

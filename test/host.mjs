@@ -118,6 +118,7 @@ if (ctx.sessionController.renamed[0]?.title !== '根会话 · 分支 1') throw n
 
 const merged = await call('page', { workspacePath: ws, pageId })
 const mergedIds = merged.body.value.graph.nodes.map((node) => `${seqOf(node.id)}:${node.lane}:${node.sessionIds.join('+')}`)
+// 分叉会话固定占父会话右边第一列，它的整段对话都在这一列。
 if (mergedIds.join(',') !== 't1:0:sess-root+sess-fork,t5:0:sess-root+sess-fork,t9:1:sess-fork') {
   throw new Error(`合并后的图不对：${JSON.stringify(mergedIds)}`)
 }
@@ -148,6 +149,15 @@ if (cachedView.join(',') !== 't1:orphan,t5:orphan,t9:orphan') {
 if (cached.body.value.graph.edges.some((edge) => edge.orphan !== true)) {
   throw new Error('孤儿边没有标 orphan')
 }
+
+// 清理失效会话：两条日志都没了，pages.json 里应该被摘掉，图谱归零
+const pruned = await call('prune', { workspacePath: ws, pageId })
+if (!pruned.body.ok) throw new Error(`prune 失败：${JSON.stringify(pruned)}`)
+if (pruned.body.value.removed.join(',') !== 'sess-root,sess-fork') {
+  throw new Error(`prune 移除的不对：${JSON.stringify(pruned.body.value.removed)}`)
+}
+const reprojected = await call('page', { workspacePath: ws, pageId })
+if (reprojected.body.value.graph.nodes.length !== 0) throw new Error('prune 后缓存卡片没清掉')
 
 // 删除学习页：从列表里消失，图谱缓存文件也一起删掉
 const removed = await call('delete', { workspacePath: ws, pageId })
