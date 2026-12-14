@@ -154,9 +154,13 @@ export function apply(ctx) {
     async boot() {
       const workspaces = []
       const pages = []
-      for (const workspace of ctx.workspaceRegistry.list()) {
+      // 各工作区的 pages.json 互不依赖，并行读；Promise.all 保持原有顺序。
+      const scanned = await Promise.all(ctx.workspaceRegistry.list().map(async (workspace) => ({
+        workspace,
+        doc: await readPages(workspace.path),
+      })))
+      for (const { workspace, doc } of scanned) {
         workspaces.push({ id: workspace.id, path: workspace.path, title: workspace.title })
-        const doc = await readPages(workspace.path)
         for (const page of doc.pages) {
           pages.push({ ...summarize(page), workspacePath: workspace.path, workspaceTitle: workspace.title })
         }
@@ -171,19 +175,21 @@ export function apply(ctx) {
       const page = findPage(doc, payload?.pageId)
       const archived = new Set(ctx.workspaceRegistry.archivedSessionIds)
       const missing = new Set()
-      const snapshots = []
       const titled = (page.sessions ?? []).length > 1 // 单会话页不用读标题
-      for (const entry of page.sessions ?? []) {
+      // 会话之间彼此独立：并行读，别让 N 个会话串成 N 倍等待。
+      const snapshots = await Promise.all((page.sessions ?? []).map(async (entry) => {
         if (archived.has(entry.sessionId)) missing.add(entry.sessionId)
         try {
-          const snapshot = await ctx.sessionQuery.readSession(entry.sessionId)
-          const title = titled ? await sessionTitle(ctx, entry.sessionId) : ''
-          snapshots.push({ sessionId: entry.sessionId, events: snapshot.events, title })
+          const [snapshot, title] = await Promise.all([
+            ctx.sessionQuery.readSession(entry.sessionId),
+            titled ? sessionTitle(ctx, entry.sessionId) : Promise.resolve(''),
+          ])
+          return { sessionId: entry.sessionId, events: snapshot.events, title }
         } catch (error) {
           missing.add(entry.sessionId)
-          snapshots.push({ sessionId: entry.sessionId, error: String(error?.message ?? error) })
+          return { sessionId: entry.sessionId, error: String(error?.message ?? error) }
         }
-      }
+      }))
       const graph = mergeOrphans(buildPageGraph(page, snapshots, archived), await readCache(workspace.path, page.id), missing)
       await writeCache(workspace.path, page.id, graph)
       return { page: withWorkspace(page, workspace), graph }

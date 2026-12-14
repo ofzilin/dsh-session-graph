@@ -59,7 +59,7 @@ const NODES = [
     sessionIds: ['s1'], liveSessionIds: ['s1'], orphan: false, endSeq: 10,
   },
   {
-    id: 't2', turn: 2, x: 40, y: 240, q: 'Q2 换个问题', a: 'A2 这是**被命中的**回答\n\n- 要点一\n- 要点二',
+    id: 't2', turn: 2, x: 40, y: 240, q: 'Q2 换个问题', a: 'A2 这是**被命中的**回答\n\n[打开文档](docs/guide.md#L12)\n\n- 要点一\n- 要点二',
     sessionIds: ['s1'], liveSessionIds: ['s1'], orphan: false, endSeq: 30,
   },
   {
@@ -95,6 +95,7 @@ globalThis.fetch = async (url) => {
 
 const opened = []
 const selected = []
+const resources = []
 let mainComponent = null
 
 const ctx = {
@@ -109,6 +110,7 @@ const ctx = {
   get(name) {
     if (name === 'layout') return { selectPanel(id) { selected.push(id) } }
     if (name === 'uiWorkspace') return { openSession(id) { opened.push(id) } }
+    if (name === 'sidebarRight') return { openResource(address, options) { resources.push({ address, options }) } }
     return undefined
   },
 }
@@ -224,6 +226,20 @@ if (!detailMarks.every((mark) => mark.textContent.toLowerCase() === 'q2')) {
 }
 if (detail.closest('.vlg-modal') === null) throw new Error('详情没有放在居中遮罩层里')
 
+// 文件链接：拦截默认跳转，交给 sidebarRight 以 dsh-resource 地址打开，并带行号。
+const fileLink = detail.querySelector('a[href="docs/guide.md#L12"]')
+if (fileLink === null) throw new Error('详情里没有渲染文件链接')
+await act(async () => {
+  fileLink.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+})
+await settle()
+if (resources.length !== 1) throw new Error(`文件链接应打开 1 次预览，实际 ${resources.length}`)
+if (resources[0].address !== 'dsh-resource://file/session/s1/docs/guide.md') {
+  throw new Error(`文件地址不对：${resources[0].address}`)
+}
+if (resources[0].options?.params?.line !== 12) throw new Error(`文件行号不对：${JSON.stringify(resources[0].options)}`)
+if (document.querySelector('.vlg-modal') === null) throw new Error('点文件链接不应关闭详情')
+
 // 头部「关闭」收起详情。
 const closeButton = [...detail.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '关闭（Esc）')
 await act(async () => {
@@ -231,6 +247,16 @@ await act(async () => {
 })
 await settle()
 if (document.querySelector('.vlg-detail') !== null) throw new Error('点「关闭」之后详情没有消失')
+
+// 卡片正文里的文件链接也应拦截，不能顺带打开详情。
+const cardLink = hitCard.querySelector('a[href="docs/guide.md#L12"]')
+if (cardLink === null) throw new Error('卡片回答里没有渲染文件链接')
+await act(async () => {
+  cardLink.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+})
+await settle()
+if (resources.length !== 2) throw new Error(`卡片文件链接应再打开 1 次预览，实际 ${resources.length}`)
+if (document.querySelector('.vlg-detail') !== null) throw new Error('点卡片里的文件链接不应打开详情')
 
 /* ------------------------------ 5. Esc ------------------------------ */
 
@@ -260,3 +286,38 @@ if (search.value !== '') throw new Error('Esc 之后搜索框没有清空')
 
 console.log('CLICK_OK')
 console.log('SEARCH_OK')
+
+/* ------------------- 6. 再进面板：缓存先出图 ------------------- */
+
+// 卸载后重挂：boot 与 page 都故意挂起，图谱仍应从 sessionStorage 立刻画出来。
+await act(async () => root.unmount())
+const cachedRoot = createRoot(document.getElementById('root'))
+let releaseBoot = null
+let releasePage = null
+let pageRequests = 0
+globalThis.fetch = async (url) => {
+  const method = String(url).split('/').pop()
+  if (method === 'page') {
+    pageRequests += 1
+    await new Promise((resolve) => { releasePage = resolve })
+    return { ok: true, status: 200, json: async () => ({ ok: true, value: GRAPH }) }
+  }
+  await new Promise((resolve) => { releaseBoot = resolve })
+  return { ok: true, status: 200, json: async () => ({ ok: true, value: { workspaces: [{ path: 'ws-root', title: 'ws' }], pages: [GRAPH.page] } }) }
+}
+await act(async () => {
+  cachedRoot.render(mainComponent())
+})
+await act(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 60))
+})
+if (releaseBoot === null) throw new Error('重挂后没有发出 boot 请求')
+if (cards().length !== 3) throw new Error(`缓存没有先画出图谱，卡片数 ${cards().length}`)
+if (pageRequests !== 0) throw new Error('boot 未返回时不应先发 page 请求')
+if (document.querySelector('.vlg-chip')?.textContent !== '加载中…') throw new Error('缓存出图时仍应显示后台加载状态')
+releaseBoot()
+await settle(60)
+if (pageRequests !== 1 || releasePage === null) throw new Error('boot 返回后没有发出 page 请求')
+releasePage()
+await settle(80)
+console.log('CACHE_OK')

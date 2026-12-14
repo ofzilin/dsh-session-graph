@@ -16,6 +16,76 @@ const PANEL_ID = 'dsh-session-graph'
 const LABEL = '会话图谱'
 const reason = (cause) => String(cause?.message ?? cause)
 
+/* ------------------------------- 图谱缓存 ------------------------------- */
+
+/**
+ * 图谱按「工作区 + 页」缓存在 sessionStorage：再进面板时先画上一次的图，
+ * 后台再拉新数据。cache 只是提速，读不到/写不进都静默退化成原来的加载。
+ */
+const CACHE_PREFIX = 'dsh-session-graph:page:'
+const LAST_KEY = 'dsh-session-graph:last'
+const cacheKey = (target) => `${CACHE_PREFIX}${target.workspacePath}::${target.pageId}`
+
+function readPageCache(target) {
+  try {
+    const raw = sessionStorage.getItem(cacheKey(target))
+    if (raw === null) return null
+    const value = JSON.parse(raw)
+    return Array.isArray(value?.graph?.nodes) && Array.isArray(value.graph.edges) ? value.graph : null
+  } catch {
+    return null
+  }
+}
+
+function writePageCache(target, graph) {
+  try {
+    sessionStorage.setItem(cacheKey(target), JSON.stringify({ savedAt: Date.now(), graph }))
+  } catch {
+    // 配额满或禁用了 sessionStorage：放弃缓存，不影响主流程。
+  }
+}
+
+function clearPageCache(target) {
+  try {
+    sessionStorage.removeItem(cacheKey(target))
+  } catch {
+    // 同上。
+  }
+}
+
+/** 记住上次看的页；重开面板时先按它取缓存，不必等 boot 返回。 */
+function readLastTarget() {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(LAST_KEY))
+    return typeof value?.workspacePath === 'string' && typeof value?.pageId === 'string' ? value : null
+  } catch {
+    return null
+  }
+}
+
+function writeLastTarget(target) {
+  try {
+    sessionStorage.setItem(LAST_KEY, JSON.stringify(target))
+  } catch {
+    // 同缓存：写不进就退化成普通加载。
+  }
+}
+
+function clearLastTarget(target) {
+  try {
+    const last = readLastTarget()
+    if (last?.workspacePath === target.workspacePath && last?.pageId === target.pageId) sessionStorage.removeItem(LAST_KEY)
+  } catch {
+    // 同上。
+  }
+}
+
+/** 首帧预载：上次的页 + 它的图谱缓存。没有缓存就返回空，不阻塞正常启动。 */
+function preload() {
+  const target = readLastTarget()
+  return { target, graph: target === null ? null : readPageCache(target) }
+}
+
 /* ------------------------------- 数据通道 ------------------------------- */
 
 /** POST 到宿主 API，拆 {ok,value} 信封；失败抛 message。 */
@@ -66,6 +136,111 @@ function renderMarkdown(value) {
   } catch {
     return null
   }
+}
+
+/* ------------------------------ 文件链接 ------------------------------ */
+
+const FILE_SCHEME = 'dsh-resource://file/'
+
+/** encodeURIComponent 会编码冒号；文件地址要保留 `C:` 这样的盘符。 */
+const encodeSegment = (segment) => encodeURIComponent(segment).replace(/%3A/gi, ':')
+const encodePath = (path) => path.split('/').map(encodeSegment).join('/')
+
+/** 生成 `dsh-resource://file/session/<id>/<path>`；path 相对会话工作区或为绝对路径。 */
+function sessionFileAddress(sessionId, path) {
+  const normalized = path.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '')
+  return `${FILE_SCHEME}session/${encodeSegment(sessionId)}/${encodePath(normalized)}`
+}
+
+/** 生成 `dsh-resource://file/absolute/<path>`；不依赖会话，用于绝对路径。 */
+function absoluteFileAddress(path) {
+  const normalized = path.replace(/\\/g, '/')
+  const unc = normalized.startsWith('//')
+  const absolute = normalized.replace(/^\/+/, '')
+  return `${FILE_SCHEME}absolute/${unc ? '/' : ''}${encodePath(absolute)}`
+}
+
+const isDrivePath = (value) => /^[A-Za-z]:[\\/]/.test(value)
+const isAbsolutePath = (value) => value.startsWith('/') || value.startsWith('\\') || isDrivePath(value)
+const decodePath = (value) => {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+/** 从 `#L12` / `#L12-L20` 取行号，打开预览时交给右侧栏定位。 */
+function lineFromHref(href) {
+  const match = /#L(\d+)(?:-L?\d+)?$/i.exec(href)
+  return match === null ? undefined : Number(match[1])
+}
+
+/**
+ * 判断一个 href 是否该交给文件预览。外链（http/https/mailto/...）返回 false，
+ * 让浏览器按原行为打开；`#锚点` 也放过去。
+ */
+function isFileHref(href) {
+  const raw = String(href ?? '').trim()
+  if (raw === '' || raw.startsWith('#')) return false
+  const lower = raw.toLowerCase()
+  if (lower.startsWith(FILE_SCHEME) || lower.startsWith('file://')) return true
+  // Windows 盘符（C:\...）看起来像 scheme，这里先排除。
+  if (isDrivePath(raw)) return true
+  return !/^[a-z][a-z0-9+.-]*:/i.test(raw)
+}
+
+/**
+ * 把 markdown 链接解析成 dsh-resource 地址。相对路径要挂在节点所属会话上，
+ * 绝对路径不依赖会话；解析不了时返回给用户看的原因。
+ */
+function fileAddressFor(node, href) {
+  const raw = String(href ?? '').trim()
+  const line = lineFromHref(raw)
+  if (raw.toLowerCase().startsWith(FILE_SCHEME)) return { address: raw, line }
+  if (raw.toLowerCase().startsWith('file://')) {
+    try {
+      const url = new URL(raw)
+      let path = decodePath(url.pathname)
+      if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1)
+      if (url.hostname !== '') path = `//${url.hostname}${path}`
+      return { address: absoluteFileAddress(path), line }
+    } catch {
+      return { error: `解析不了文件链接：${raw}` }
+    }
+  }
+  const path = decodePath(raw.replace(/[?#].*$/, ''))
+  if (path === '') return { error: '文件链接是空的' }
+  if (isAbsolutePath(path)) return { address: absoluteFileAddress(path), line }
+  const sessionId = node.liveSessionIds?.[0] ?? node.sessionIds?.[0]
+  if (sessionId === undefined) return { error: '这个节点没有可用会话，无法定位相对路径' }
+  return { address: sessionFileAddress(sessionId, path), line }
+}
+
+/** 打开文件预览；成功返回 null，失败返回原因。外链不会被传进来。 */
+function openFilePath(ctx, node, href) {
+  const target = fileAddressFor(node, href)
+  if (target.error !== undefined) return target.error
+  const right = service(ctx, 'sidebarRight')
+  if (typeof right?.openResource !== 'function') return '找不到 sidebarRight 服务，无法打开文件'
+  try {
+    right.openResource(target.address, target.line === undefined ? undefined : { params: { line: target.line } })
+    return null
+  } catch (cause) {
+    return reason(cause)
+  }
+}
+
+/** 卡片/详情里的链接点击：外链放行，文件链接拦截后交给右侧栏。 */
+function followLink(event, node, onOpenFile) {
+  const anchor = event.target.closest?.('a[href]')
+  if (anchor === null || anchor === undefined) return
+  const href = anchor.getAttribute('href')
+  // 先阻止冒泡：卡片根节点的点击会打开详情。
+  event.stopPropagation()
+  if (!isFileHref(href)) return
+  event.preventDefault()
+  onOpenFile?.(node, href)
 }
 
 /** 在已消毒的 HTML 里给命中词包 <mark>：只动文本节点，不碰标签。 */
@@ -145,7 +320,7 @@ function Marked({ text, query }) {
 
 /** 一张 Q/A 卡片：首行轮次 + 右侧图标操作，正文上下用分隔线分开，回答按 markdown 渲染。 */
 function TurnNode({ data }) {
-  const { node, query = '', dim, hit, hitIndex, hitTotal, open, onOpen, onFork, onOpenDetail, onCloseDetail } = data
+  const { node, query = '', dim, hit, hitIndex, hitTotal, open, onOpen, onFork, onOpenDetail, onCloseDetail, onOpenFile } = data
   const owner = node.liveSessionIds[0]
   const cls = `vlg-node${node.orphan ? ' vlg-node--orphan' : ''}${dim ? ' vlg-node--dim' : ''}${hit ? ' vlg-node--hit' : ''}`
   // 卡片里的控件不该冒泡到卡片（点卡片 = 开详情），也不该触发画布拖拽。
@@ -189,7 +364,7 @@ function TurnNode({ data }) {
         <div className="vlg-node__q">{node.q !== '' ? <Marked text={node.q} query={query} /> : '（没有提问文本）'}</div>
         <hr className="vlg-node__sep" />
         {node.a !== '' ? (
-          <div className="vlg-node__a">
+          <div className="vlg-node__a" onClick={(event) => followLink(event, node, onOpenFile)}>
             {answerHtml !== null
               ? <div className="vlg-md vlg-md--card" dangerouslySetInnerHTML={{ __html: answerHtml }} />
               : <Marked text={node.a} query={query} />}
@@ -211,7 +386,7 @@ const SidebarIcon = ({ size = 18 }) => (
 )
 
 /** 点卡片打开的详情：居中模态，头部左边轮次信息、右边图标操作，主体按 markdown 渲染。 */
-function DetailModal({ node, query, onOpen, onFork, onClose }) {
+function DetailModal({ node, query, onOpen, onFork, onClose, onOpenFile }) {
   const body = (value, fallback, style) => {
     const html = highlightHtml(renderMarkdown(value), query)
     return value !== '' && html !== null
@@ -227,7 +402,7 @@ function DetailModal({ node, query, onOpen, onFork, onClose }) {
           <IconButton label="分叉" icon={ICON.fork} disabled={node.endSeq === null || node.liveSessionIds.length === 0} onClick={() => onFork(node)} />
           <IconButton label="关闭（Esc）" icon={ICON.close} onClick={onClose} />
         </div>
-        <div className="vlg-detail__body">
+        <div className="vlg-detail__body" onClick={(event) => followLink(event, node, onOpenFile)}>
           {body(node.q, '（没有提问文本）', { whiteSpace: 'pre-wrap' })}
           <hr className="vlg-detail__sep" />
           {body(node.a, '（还没有回答）', { whiteSpace: 'pre-wrap', color: '#333333' })}
@@ -240,10 +415,12 @@ function DetailModal({ node, query, onOpen, onFork, onClose }) {
 /* --------------------------------- App --------------------------------- */
 
 export function App({ ctx }) {
+  // 上次的页与缓存只在首次渲染读一次：先出图，boot/page 在后台补。
+  const [initial] = useState(() => preload())
   const [pages, setPages] = useState([])
   const [workspaces, setWorkspaces] = useState([])
-  const [selection, setSelection] = useState(null)
-  const [graph, setGraph] = useState(null)
+  const [selection, setSelection] = useState(initial.target)
+  const [graph, setGraph] = useState(initial.graph)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [armed, setArmed] = useState('') // '' | 'delete' | 'prune'：两步确认的第一步
@@ -285,6 +462,8 @@ export function App({ ctx }) {
 
   const loadPage = useCallback(async (target) => {
     const data = await call('page', { workspacePath: target.workspacePath, pageId: target.pageId })
+    if (data.graph !== undefined && data.graph !== null) writePageCache(target, data.graph)
+    writeLastTarget(target)
     setGraph(data.graph)
     setSelection(target)
     // 换页时详情和命中序号都属于旧图；过滤条件只有在新图里还读得到时才保留。
@@ -310,7 +489,17 @@ export function App({ ctx }) {
         setGraph(null)
         return
       }
-      await loadPage({ workspacePath: next.workspacePath, pageId: next.id })
+      const target = { workspacePath: next.workspacePath, pageId: next.id }
+      // 先用上一次的缓存把画布画出来，再等 Host 的新数据；换页且没缓存时清空旧图。
+      const cached = readPageCache(target)
+      const samePage = selection?.pageId === target.pageId && selection?.workspacePath === target.workspacePath
+      if (cached !== null) {
+        setGraph(cached)
+        setSelection(target)
+      } else if (!samePage) {
+        setGraph(null)
+      }
+      await loadPage(target)
     } catch (cause) {
       setError(reason(cause))
     } finally {
@@ -334,10 +523,13 @@ export function App({ ctx }) {
         return
       }
       const [workspacePath, pageId] = value.split('::')
+      const target = { workspacePath, pageId }
       setLoading(true)
       setError(null)
+      setGraph(readPageCache(target))
+      setSelection(target)
       try {
-        await loadPage({ workspacePath, pageId })
+        await loadPage(target)
       } catch (cause) {
         setError(reason(cause))
       } finally {
@@ -367,6 +559,8 @@ export function App({ ctx }) {
     await run(async () => {
       setArmed('')
       await call('delete', { workspacePath: selection.workspacePath, pageId: selection.pageId })
+      clearPageCache(selection)
+      clearLastTarget(selection)
       setSelection(null)
       setGraph(null)
       await refresh()
@@ -393,6 +587,15 @@ export function App({ ctx }) {
       if (sessionId === undefined) return setError('这一轮没有可打开的会话')
       setError(openSession(ctx, sessionId))
       scrollToTurn(node.turn)
+    },
+    [ctx],
+  )
+
+  /** 文件链接 → 右侧栏预览；失败只提示，不打断卡片。 */
+  const onOpenFile = useCallback(
+    (node, href) => {
+      const problem = openFilePath(ctx, node, href)
+      if (problem !== null) setError(problem)
     },
     [ctx],
   )
@@ -488,6 +691,7 @@ export function App({ ctx }) {
           onFork,
           onOpenDetail: (target) => setDetail({ node: target }),
           onCloseDetail: () => setDetail(null),
+          onOpenFile,
           open: detail?.node.id === node.id,
           query: query.trim(),
           hit: hitOrder.has(node.id),
@@ -496,7 +700,7 @@ export function App({ ctx }) {
           dim: dimIds.has(node.id),
         },
       })),
-    [detail, graph, hitIds, hitOrder, dimIds, onFork, openNode, query],
+    [detail, graph, hitIds, hitOrder, dimIds, onFork, onOpenFile, openNode, query],
   )
 
   const flowEdges = useMemo(
@@ -618,6 +822,7 @@ export function App({ ctx }) {
           onOpen={openNode}
           onFork={(node) => { setDetail(null); void onFork(node) }}
           onClose={() => setDetail(null)}
+          onOpenFile={onOpenFile}
         />
       ) : null}
 
@@ -662,7 +867,7 @@ export function App({ ctx }) {
 
 export function register() {
   return {
-    inject: ['slots'],
+    inject: ['slots', 'sidebarRight'],
     apply(ctx) {
       ctx.effect(() => injectCss(), 'dsh-session-graph: styles')
       ctx.slots.inject('sidebar.panellist', () =>

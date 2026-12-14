@@ -28,6 +28,8 @@ const logs = new Map([
 let handler = null
 // 真实部署里 rename 会改标题，这里也照做：readTitle 才能读到分叉后的名字。
 const titles = new Map()
+let inFlight = 0
+let maxInFlight = 0
 
 const ctx = {
   effect(fn) {
@@ -43,6 +45,10 @@ const ctx = {
   workspaceRegistry: { list: () => [{ id: 'ws', path: ws, title: 'T' }], archivedSessionIds: [] },
   sessionQuery: {
     async readSession(sessionId) {
+      inFlight += 1
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      await new Promise((resolve) => setImmediate(resolve))
+      inFlight -= 1
       const events = logs.get(sessionId)
       if (events === undefined) throw new Error('session not found')
       return { events }
@@ -123,6 +129,7 @@ if (forked.body.value.title !== '根会话 · 分支 1') throw new Error(`分支
 if (ctx.sessionController.renamed[0]?.title !== '根会话 · 分支 1') throw new Error(`没有真正改名：${JSON.stringify(ctx.sessionController.renamed)}`)
 
 const merged = await call('page', { workspacePath: ws, pageId })
+if (maxInFlight < 2) throw new Error(`两个会话应并行读取，实际最大并发 ${maxInFlight}`)
 const mergedIds = merged.body.value.graph.nodes.map((node) => `${seqOf(node.id)}:${node.lane}:${node.sessionIds.join('+')}`)
 // 分叉会话固定占父会话右边第一列，它的整段对话都在这一列。
 if (mergedIds.join(',') !== 't1:0:sess-root+sess-fork,t5:0:sess-root+sess-fork,t9:1:sess-fork') {
