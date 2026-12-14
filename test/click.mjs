@@ -95,7 +95,6 @@ globalThis.fetch = async (url) => {
 
 const opened = []
 const selected = []
-const resources = []
 let mainComponent = null
 
 const ctx = {
@@ -110,7 +109,6 @@ const ctx = {
   get(name) {
     if (name === 'layout') return { selectPanel(id) { selected.push(id) } }
     if (name === 'uiWorkspace') return { openSession(id) { opened.push(id) } }
-    if (name === 'sidebarRight') return { openResource(address, options) { resources.push({ address, options }) } }
     return undefined
   },
 }
@@ -226,18 +224,15 @@ if (!detailMarks.every((mark) => mark.textContent.toLowerCase() === 'q2')) {
 }
 if (detail.closest('.vlg-modal') === null) throw new Error('详情没有放在居中遮罩层里')
 
-// 文件链接：拦截默认跳转，交给 sidebarRight 以 dsh-resource 地址打开，并带行号。
+// 详情里的 markdown 链接只作展示：不跳转、不关闭详情。
 const fileLink = detail.querySelector('a[href="docs/guide.md#L12"]')
 if (fileLink === null) throw new Error('详情里没有渲染文件链接')
+const detailLinkEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true })
 await act(async () => {
-  fileLink.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  fileLink.dispatchEvent(detailLinkEvent)
 })
 await settle()
-if (resources.length !== 1) throw new Error(`文件链接应打开 1 次预览，实际 ${resources.length}`)
-if (resources[0].address !== 'dsh-resource://file/session/s1/docs/guide.md') {
-  throw new Error(`文件地址不对：${resources[0].address}`)
-}
-if (resources[0].options?.params?.line !== 12) throw new Error(`文件行号不对：${JSON.stringify(resources[0].options)}`)
+if (!detailLinkEvent.defaultPrevented) throw new Error('详情里的链接没有被拦截')
 if (document.querySelector('.vlg-modal') === null) throw new Error('点文件链接不应关闭详情')
 
 // 头部「关闭」收起详情。
@@ -248,14 +243,15 @@ await act(async () => {
 await settle()
 if (document.querySelector('.vlg-detail') !== null) throw new Error('点「关闭」之后详情没有消失')
 
-// 卡片正文里的文件链接也应拦截，不能顺带打开详情。
+// 卡片正文里的链接同样只作展示，不能顺带打开详情。
 const cardLink = hitCard.querySelector('a[href="docs/guide.md#L12"]')
 if (cardLink === null) throw new Error('卡片回答里没有渲染文件链接')
+const cardLinkEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true })
 await act(async () => {
-  cardLink.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  cardLink.dispatchEvent(cardLinkEvent)
 })
 await settle()
-if (resources.length !== 2) throw new Error(`卡片文件链接应再打开 1 次预览，实际 ${resources.length}`)
+if (!cardLinkEvent.defaultPrevented) throw new Error('卡片里的链接没有被拦截')
 if (document.querySelector('.vlg-detail') !== null) throw new Error('点卡片里的文件链接不应打开详情')
 
 /* ------------------------------ 5. Esc ------------------------------ */

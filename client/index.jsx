@@ -138,109 +138,12 @@ function renderMarkdown(value) {
   }
 }
 
-/* ------------------------------ 文件链接 ------------------------------ */
-
-const FILE_SCHEME = 'dsh-resource://file/'
-
-/** encodeURIComponent 会编码冒号；文件地址要保留 `C:` 这样的盘符。 */
-const encodeSegment = (segment) => encodeURIComponent(segment).replace(/%3A/gi, ':')
-const encodePath = (path) => path.split('/').map(encodeSegment).join('/')
-
-/** 生成 `dsh-resource://file/session/<id>/<path>`；path 相对会话工作区或为绝对路径。 */
-function sessionFileAddress(sessionId, path) {
-  const normalized = path.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '')
-  return `${FILE_SCHEME}session/${encodeSegment(sessionId)}/${encodePath(normalized)}`
-}
-
-/** 生成 `dsh-resource://file/absolute/<path>`；不依赖会话，用于绝对路径。 */
-function absoluteFileAddress(path) {
-  const normalized = path.replace(/\\/g, '/')
-  const unc = normalized.startsWith('//')
-  const absolute = normalized.replace(/^\/+/, '')
-  return `${FILE_SCHEME}absolute/${unc ? '/' : ''}${encodePath(absolute)}`
-}
-
-const isDrivePath = (value) => /^[A-Za-z]:[\\/]/.test(value)
-const isAbsolutePath = (value) => value.startsWith('/') || value.startsWith('\\') || isDrivePath(value)
-const decodePath = (value) => {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
-}
-
-/** 从 `#L12` / `#L12-L20` 取行号，打开预览时交给右侧栏定位。 */
-function lineFromHref(href) {
-  const match = /#L(\d+)(?:-L?\d+)?$/i.exec(href)
-  return match === null ? undefined : Number(match[1])
-}
-
-/**
- * 判断一个 href 是否该交给文件预览。外链（http/https/mailto/...）返回 false，
- * 让浏览器按原行为打开；`#锚点` 也放过去。
- */
-function isFileHref(href) {
-  const raw = String(href ?? '').trim()
-  if (raw === '' || raw.startsWith('#')) return false
-  const lower = raw.toLowerCase()
-  if (lower.startsWith(FILE_SCHEME) || lower.startsWith('file://')) return true
-  // Windows 盘符（C:\...）看起来像 scheme，这里先排除。
-  if (isDrivePath(raw)) return true
-  return !/^[a-z][a-z0-9+.-]*:/i.test(raw)
-}
-
-/**
- * 把 markdown 链接解析成 dsh-resource 地址。相对路径要挂在节点所属会话上，
- * 绝对路径不依赖会话；解析不了时返回给用户看的原因。
- */
-function fileAddressFor(node, href) {
-  const raw = String(href ?? '').trim()
-  const line = lineFromHref(raw)
-  if (raw.toLowerCase().startsWith(FILE_SCHEME)) return { address: raw, line }
-  if (raw.toLowerCase().startsWith('file://')) {
-    try {
-      const url = new URL(raw)
-      let path = decodePath(url.pathname)
-      if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1)
-      if (url.hostname !== '') path = `//${url.hostname}${path}`
-      return { address: absoluteFileAddress(path), line }
-    } catch {
-      return { error: `解析不了文件链接：${raw}` }
-    }
-  }
-  const path = decodePath(raw.replace(/[?#].*$/, ''))
-  if (path === '') return { error: '文件链接是空的' }
-  if (isAbsolutePath(path)) return { address: absoluteFileAddress(path), line }
-  const sessionId = node.liveSessionIds?.[0] ?? node.sessionIds?.[0]
-  if (sessionId === undefined) return { error: '这个节点没有可用会话，无法定位相对路径' }
-  return { address: sessionFileAddress(sessionId, path), line }
-}
-
-/** 打开文件预览；成功返回 null，失败返回原因。外链不会被传进来。 */
-function openFilePath(ctx, node, href) {
-  const target = fileAddressFor(node, href)
-  if (target.error !== undefined) return target.error
-  const right = service(ctx, 'sidebarRight')
-  if (typeof right?.openResource !== 'function') return '找不到 sidebarRight 服务，无法打开文件'
-  try {
-    right.openResource(target.address, target.line === undefined ? undefined : { params: { line: target.line } })
-    return null
-  } catch (cause) {
-    return reason(cause)
-  }
-}
-
-/** 卡片/详情里的链接点击：外链放行，文件链接拦截后交给右侧栏。 */
-function followLink(event, node, onOpenFile) {
+/** 图谱里的 markdown 链接只作展示：不跳转，也不把点击传给卡片。 */
+function blockLink(event) {
   const anchor = event.target.closest?.('a[href]')
   if (anchor === null || anchor === undefined) return
-  const href = anchor.getAttribute('href')
-  // 先阻止冒泡：卡片根节点的点击会打开详情。
-  event.stopPropagation()
-  if (!isFileHref(href)) return
   event.preventDefault()
-  onOpenFile?.(node, href)
+  event.stopPropagation()
 }
 
 /** 在已消毒的 HTML 里给命中词包 <mark>：只动文本节点，不碰标签。 */
@@ -320,7 +223,7 @@ function Marked({ text, query }) {
 
 /** 一张 Q/A 卡片：首行轮次 + 右侧图标操作，正文上下用分隔线分开，回答按 markdown 渲染。 */
 function TurnNode({ data }) {
-  const { node, query = '', dim, hit, hitIndex, hitTotal, open, onOpen, onFork, onOpenDetail, onCloseDetail, onOpenFile } = data
+  const { node, query = '', dim, hit, hitIndex, hitTotal, open, onOpen, onFork, onOpenDetail, onCloseDetail } = data
   const owner = node.liveSessionIds[0]
   const cls = `vlg-node${node.orphan ? ' vlg-node--orphan' : ''}${dim ? ' vlg-node--dim' : ''}${hit ? ' vlg-node--hit' : ''}`
   // 卡片里的控件不该冒泡到卡片（点卡片 = 开详情），也不该触发画布拖拽。
@@ -364,7 +267,7 @@ function TurnNode({ data }) {
         <div className="vlg-node__q">{node.q !== '' ? <Marked text={node.q} query={query} /> : '（没有提问文本）'}</div>
         <hr className="vlg-node__sep" />
         {node.a !== '' ? (
-          <div className="vlg-node__a" onClick={(event) => followLink(event, node, onOpenFile)}>
+          <div className="vlg-node__a" onClick={blockLink}>
             {answerHtml !== null
               ? <div className="vlg-md vlg-md--card" dangerouslySetInnerHTML={{ __html: answerHtml }} />
               : <Marked text={node.a} query={query} />}
@@ -386,7 +289,7 @@ const SidebarIcon = ({ size = 18 }) => (
 )
 
 /** 点卡片打开的详情：居中模态，头部左边轮次信息、右边图标操作，主体按 markdown 渲染。 */
-function DetailModal({ node, query, onOpen, onFork, onClose, onOpenFile }) {
+function DetailModal({ node, query, onOpen, onFork, onClose }) {
   const body = (value, fallback, style) => {
     const html = highlightHtml(renderMarkdown(value), query)
     return value !== '' && html !== null
@@ -402,7 +305,7 @@ function DetailModal({ node, query, onOpen, onFork, onClose, onOpenFile }) {
           <IconButton label="分叉" icon={ICON.fork} disabled={node.endSeq === null || node.liveSessionIds.length === 0} onClick={() => onFork(node)} />
           <IconButton label="关闭（Esc）" icon={ICON.close} onClick={onClose} />
         </div>
-        <div className="vlg-detail__body" onClick={(event) => followLink(event, node, onOpenFile)}>
+        <div className="vlg-detail__body" onClick={blockLink}>
           {body(node.q, '（没有提问文本）', { whiteSpace: 'pre-wrap' })}
           <hr className="vlg-detail__sep" />
           {body(node.a, '（还没有回答）', { whiteSpace: 'pre-wrap', color: '#333333' })}
@@ -591,15 +494,6 @@ export function App({ ctx }) {
     [ctx],
   )
 
-  /** 文件链接 → 右侧栏预览；失败只提示，不打断卡片。 */
-  const onOpenFile = useCallback(
-    (node, href) => {
-      const problem = openFilePath(ctx, node, href)
-      if (problem !== null) setError(problem)
-    },
-    [ctx],
-  )
-
   const onFork = useCallback(
     async (node) => {
       const sessionId = node.liveSessionIds[0]
@@ -691,7 +585,6 @@ export function App({ ctx }) {
           onFork,
           onOpenDetail: (target) => setDetail({ node: target }),
           onCloseDetail: () => setDetail(null),
-          onOpenFile,
           open: detail?.node.id === node.id,
           query: query.trim(),
           hit: hitOrder.has(node.id),
@@ -700,7 +593,7 @@ export function App({ ctx }) {
           dim: dimIds.has(node.id),
         },
       })),
-    [detail, graph, hitIds, hitOrder, dimIds, onFork, onOpenFile, openNode, query],
+    [detail, graph, hitIds, hitOrder, dimIds, onFork, openNode, query],
   )
 
   const flowEdges = useMemo(
@@ -822,7 +715,6 @@ export function App({ ctx }) {
           onOpen={openNode}
           onFork={(node) => { setDetail(null); void onFork(node) }}
           onClose={() => setDetail(null)}
-          onOpenFile={onOpenFile}
         />
       ) : null}
 
@@ -867,7 +759,7 @@ export function App({ ctx }) {
 
 export function register() {
   return {
-    inject: ['slots', 'sidebarRight'],
+    inject: ['slots'],
     apply(ctx) {
       ctx.effect(() => injectCss(), 'dsh-session-graph: styles')
       ctx.slots.inject('sidebar.panellist', () =>

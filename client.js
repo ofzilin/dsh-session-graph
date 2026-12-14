@@ -13257,82 +13257,11 @@ function renderMarkdown(value2) {
     return null;
   }
 }
-var FILE_SCHEME = "dsh-resource://file/";
-var encodeSegment = (segment) => encodeURIComponent(segment).replace(/%3A/gi, ":");
-var encodePath = (path) => path.split("/").map(encodeSegment).join("/");
-function sessionFileAddress(sessionId, path) {
-  const normalized = path.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "");
-  return `${FILE_SCHEME}session/${encodeSegment(sessionId)}/${encodePath(normalized)}`;
-}
-function absoluteFileAddress(path) {
-  const normalized = path.replace(/\\/g, "/");
-  const unc = normalized.startsWith("//");
-  const absolute = normalized.replace(/^\/+/, "");
-  return `${FILE_SCHEME}absolute/${unc ? "/" : ""}${encodePath(absolute)}`;
-}
-var isDrivePath = (value2) => /^[A-Za-z]:[\\/]/.test(value2);
-var isAbsolutePath = (value2) => value2.startsWith("/") || value2.startsWith("\\") || isDrivePath(value2);
-var decodePath = (value2) => {
-  try {
-    return decodeURIComponent(value2);
-  } catch {
-    return value2;
-  }
-};
-function lineFromHref(href) {
-  const match = /#L(\d+)(?:-L?\d+)?$/i.exec(href);
-  return match === null ? void 0 : Number(match[1]);
-}
-function isFileHref(href) {
-  const raw = String(href ?? "").trim();
-  if (raw === "" || raw.startsWith("#")) return false;
-  const lower2 = raw.toLowerCase();
-  if (lower2.startsWith(FILE_SCHEME) || lower2.startsWith("file://")) return true;
-  if (isDrivePath(raw)) return true;
-  return !/^[a-z][a-z0-9+.-]*:/i.test(raw);
-}
-function fileAddressFor(node, href) {
-  const raw = String(href ?? "").trim();
-  const line = lineFromHref(raw);
-  if (raw.toLowerCase().startsWith(FILE_SCHEME)) return { address: raw, line };
-  if (raw.toLowerCase().startsWith("file://")) {
-    try {
-      const url = new URL(raw);
-      let path2 = decodePath(url.pathname);
-      if (/^\/[A-Za-z]:\//.test(path2)) path2 = path2.slice(1);
-      if (url.hostname !== "") path2 = `//${url.hostname}${path2}`;
-      return { address: absoluteFileAddress(path2), line };
-    } catch {
-      return { error: `\u89E3\u6790\u4E0D\u4E86\u6587\u4EF6\u94FE\u63A5\uFF1A${raw}` };
-    }
-  }
-  const path = decodePath(raw.replace(/[?#].*$/, ""));
-  if (path === "") return { error: "\u6587\u4EF6\u94FE\u63A5\u662F\u7A7A\u7684" };
-  if (isAbsolutePath(path)) return { address: absoluteFileAddress(path), line };
-  const sessionId = node.liveSessionIds?.[0] ?? node.sessionIds?.[0];
-  if (sessionId === void 0) return { error: "\u8FD9\u4E2A\u8282\u70B9\u6CA1\u6709\u53EF\u7528\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u5B9A\u4F4D\u76F8\u5BF9\u8DEF\u5F84" };
-  return { address: sessionFileAddress(sessionId, path), line };
-}
-function openFilePath(ctx, node, href) {
-  const target = fileAddressFor(node, href);
-  if (target.error !== void 0) return target.error;
-  const right = service(ctx, "sidebarRight");
-  if (typeof right?.openResource !== "function") return "\u627E\u4E0D\u5230 sidebarRight \u670D\u52A1\uFF0C\u65E0\u6CD5\u6253\u5F00\u6587\u4EF6";
-  try {
-    right.openResource(target.address, target.line === void 0 ? void 0 : { params: { line: target.line } });
-    return null;
-  } catch (cause) {
-    return reason(cause);
-  }
-}
-function followLink(event, node, onOpenFile) {
+function blockLink(event) {
   const anchor = event.target.closest?.("a[href]");
   if (anchor === null || anchor === void 0) return;
-  const href = anchor.getAttribute("href");
-  event.stopPropagation();
-  if (!isFileHref(href)) return;
   event.preventDefault();
-  onOpenFile?.(node, href);
+  event.stopPropagation();
 }
 function highlightHtml(html2, query) {
   const needle = String(query ?? "").trim().toLowerCase();
@@ -13391,7 +13320,7 @@ function Marked({ text: text2, query }) {
   return parts;
 }
 function TurnNode({ data }) {
-  const { node, query = "", dim, hit, hitIndex, hitTotal, open, onOpen, onFork, onOpenDetail, onCloseDetail, onOpenFile } = data;
+  const { node, query = "", dim, hit, hitIndex, hitTotal, open, onOpen, onFork, onOpenDetail, onCloseDetail } = data;
   const owner = node.liveSessionIds[0];
   const cls = `vlg-node${node.orphan ? " vlg-node--orphan" : ""}${dim ? " vlg-node--dim" : ""}${hit ? " vlg-node--hit" : ""}`;
   const press = (run) => (event) => {
@@ -13422,18 +13351,18 @@ function TurnNode({ data }) {
       onPointerDown: stopDrag,
       onClick: press(() => onFork(node))
     }
-  ), open ? /* @__PURE__ */ h2(IconButton, { label: "\u5173\u95ED\uFF08Esc\uFF09", icon: ICON.close, className: "vlg-node__act nodrag nopan", onPointerDown: stopDrag, onClick: press(onCloseDetail) }) : null), /* @__PURE__ */ h2("div", { className: "vlg-node__body" }, /* @__PURE__ */ h2("div", { className: "vlg-node__q" }, node.q !== "" ? /* @__PURE__ */ h2(Marked, { text: node.q, query }) : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"), /* @__PURE__ */ h2("hr", { className: "vlg-node__sep" }), node.a !== "" ? /* @__PURE__ */ h2("div", { className: "vlg-node__a", onClick: (event) => followLink(event, node, onOpenFile) }, answerHtml !== null ? /* @__PURE__ */ h2("div", { className: "vlg-md vlg-md--card", dangerouslySetInnerHTML: { __html: answerHtml } }) : /* @__PURE__ */ h2(Marked, { text: node.a, query })) : /* @__PURE__ */ h2("div", { className: "vlg-node__a vlg-node__a--pending" }, "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09")));
+  ), open ? /* @__PURE__ */ h2(IconButton, { label: "\u5173\u95ED\uFF08Esc\uFF09", icon: ICON.close, className: "vlg-node__act nodrag nopan", onPointerDown: stopDrag, onClick: press(onCloseDetail) }) : null), /* @__PURE__ */ h2("div", { className: "vlg-node__body" }, /* @__PURE__ */ h2("div", { className: "vlg-node__q" }, node.q !== "" ? /* @__PURE__ */ h2(Marked, { text: node.q, query }) : "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09"), /* @__PURE__ */ h2("hr", { className: "vlg-node__sep" }), node.a !== "" ? /* @__PURE__ */ h2("div", { className: "vlg-node__a", onClick: blockLink }, answerHtml !== null ? /* @__PURE__ */ h2("div", { className: "vlg-md vlg-md--card", dangerouslySetInnerHTML: { __html: answerHtml } }) : /* @__PURE__ */ h2(Marked, { text: node.a, query })) : /* @__PURE__ */ h2("div", { className: "vlg-node__a vlg-node__a--pending" }, "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09")));
 }
 var NODE_TYPES = { turn: TurnNode };
 var SidebarIcon = ({ size = 18 }) => /* @__PURE__ */ h2("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6 }, /* @__PURE__ */ h2("circle", { cx: 12, cy: 4.5, r: 2.2 }), /* @__PURE__ */ h2("circle", { cx: 12, cy: 12, r: 2.2 }), /* @__PURE__ */ h2("circle", { cx: 5.5, cy: 19.5, r: 2.2 }), /* @__PURE__ */ h2("circle", { cx: 18.5, cy: 19.5, r: 2.2 }), /* @__PURE__ */ h2("path", { d: "M12 6.7v3.1" }), /* @__PURE__ */ h2("path", { d: "M10.2 14 6.8 17.6" }), /* @__PURE__ */ h2("path", { d: "M13.8 14 17.2 17.6" }));
-function DetailModal({ node, query, onOpen, onFork, onClose, onOpenFile }) {
+function DetailModal({ node, query, onOpen, onFork, onClose }) {
   const body = (value2, fallback, style2) => {
     const html2 = highlightHtml(renderMarkdown(value2), query);
     return value2 !== "" && html2 !== null ? /* @__PURE__ */ h2("div", { className: "vlg-md", dangerouslySetInnerHTML: { __html: html2 } }) : /* @__PURE__ */ h2("div", { className: "vlg-md", style: style2 }, /* @__PURE__ */ h2(Marked, { text: value2 !== "" ? value2 : fallback, query }));
   };
   return /* @__PURE__ */ h2("div", { className: "vlg-modal", onClick: (event) => {
     if (event.target === event.currentTarget) onClose();
-  } }, /* @__PURE__ */ h2("div", { className: "vlg-detail" }, /* @__PURE__ */ h2("div", { className: "vlg-detail__head" }, /* @__PURE__ */ h2("span", { className: "vlg-detail__meta" }, `\u7B2C ${node.turn} \u8F6E \xB7 ${node.sessionIds.length} \u4E2A\u4F1A\u8BDD${node.orphan ? " \xB7 \u5B64\u513F" : ""}`), /* @__PURE__ */ h2(IconButton, { label: "\u8DF3\u8F6C", icon: ICON.jump, primary: true, onClick: () => onOpen(node) }), /* @__PURE__ */ h2(IconButton, { label: "\u5206\u53C9", icon: ICON.fork, disabled: node.endSeq === null || node.liveSessionIds.length === 0, onClick: () => onFork(node) }), /* @__PURE__ */ h2(IconButton, { label: "\u5173\u95ED\uFF08Esc\uFF09", icon: ICON.close, onClick: onClose })), /* @__PURE__ */ h2("div", { className: "vlg-detail__body", onClick: (event) => followLink(event, node, onOpenFile) }, body(node.q, "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09", { whiteSpace: "pre-wrap" }), /* @__PURE__ */ h2("hr", { className: "vlg-detail__sep" }), body(node.a, "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09", { whiteSpace: "pre-wrap", color: "#333333" }))));
+  } }, /* @__PURE__ */ h2("div", { className: "vlg-detail" }, /* @__PURE__ */ h2("div", { className: "vlg-detail__head" }, /* @__PURE__ */ h2("span", { className: "vlg-detail__meta" }, `\u7B2C ${node.turn} \u8F6E \xB7 ${node.sessionIds.length} \u4E2A\u4F1A\u8BDD${node.orphan ? " \xB7 \u5B64\u513F" : ""}`), /* @__PURE__ */ h2(IconButton, { label: "\u8DF3\u8F6C", icon: ICON.jump, primary: true, onClick: () => onOpen(node) }), /* @__PURE__ */ h2(IconButton, { label: "\u5206\u53C9", icon: ICON.fork, disabled: node.endSeq === null || node.liveSessionIds.length === 0, onClick: () => onFork(node) }), /* @__PURE__ */ h2(IconButton, { label: "\u5173\u95ED\uFF08Esc\uFF09", icon: ICON.close, onClick: onClose })), /* @__PURE__ */ h2("div", { className: "vlg-detail__body", onClick: blockLink }, body(node.q, "\uFF08\u6CA1\u6709\u63D0\u95EE\u6587\u672C\uFF09", { whiteSpace: "pre-wrap" }), /* @__PURE__ */ h2("hr", { className: "vlg-detail__sep" }), body(node.a, "\uFF08\u8FD8\u6CA1\u6709\u56DE\u7B54\uFF09", { whiteSpace: "pre-wrap", color: "#333333" }))));
 }
 function App({ ctx }) {
   const [initial] = (0, import_react3.useState)(() => preload());
@@ -13589,13 +13518,6 @@ function App({ ctx }) {
     },
     [ctx]
   );
-  const onOpenFile = (0, import_react3.useCallback)(
-    (node, href) => {
-      const problem = openFilePath(ctx, node, href);
-      if (problem !== null) setError(problem);
-    },
-    [ctx]
-  );
   const onFork = (0, import_react3.useCallback)(
     async (node) => {
       const sessionId = node.liveSessionIds[0];
@@ -13672,7 +13594,6 @@ function App({ ctx }) {
         onFork,
         onOpenDetail: (target) => setDetail({ node: target }),
         onCloseDetail: () => setDetail(null),
-        onOpenFile,
         open: detail?.node.id === node.id,
         query: query.trim(),
         hit: hitOrder.has(node.id),
@@ -13681,7 +13602,7 @@ function App({ ctx }) {
         dim: dimIds.has(node.id)
       }
     })),
-    [detail, graph, hitIds, hitOrder, dimIds, onFork, onOpenFile, openNode, query]
+    [detail, graph, hitIds, hitOrder, dimIds, onFork, openNode, query]
   );
   const flowEdges = (0, import_react3.useMemo)(
     () => (graph?.edges ?? []).map((edge) => {
@@ -13756,8 +13677,7 @@ function App({ ctx }) {
         setDetail(null);
         void onFork(node);
       },
-      onClose: () => setDetail(null),
-      onOpenFile
+      onClose: () => setDetail(null)
     }
   ) : null, /* @__PURE__ */ h2("div", { className: "vlg-canvas" }, graph !== null && graph.nodes.length > 0 ? /* @__PURE__ */ h2(
     index,
@@ -13788,7 +13708,7 @@ function App({ ctx }) {
 }
 function register() {
   return {
-    inject: ["slots", "sidebarRight"],
+    inject: ["slots"],
     apply(ctx) {
       ctx.effect(() => injectCss(), "dsh-session-graph: styles");
       ctx.slots.inject(

@@ -163,12 +163,12 @@ y = 40 + (turn - 1) * ROW_HEIGHT  // ROW_HEIGHT = 260（卡片 210 + 50 间距�
 
 `page` 每次构建完都覆盖写 `graphs/<pageId>.json`。这既是孤儿来源，也是「图谱快照」；它不参与正确性，删掉只是丢失孤儿形状。
 
-### 4.8 首帧、缓存与文件链接
+### 4.8 首帧与缓存
 
 - **首帧预载**：`App` 用 `useState(() => preload())` 同步读 `sessionStorage` 里的 `dsh-session-graph:last`（上次选中的工作区/图谱）和 `dsh-session-graph:page:<ws>::<pageId>`（图谱快照），有缓存就先渲染，再后台 `boot`/`page` 刷新。缓存失败（配额、损坏）静默忽略。
 - **缓存生命周期**：`loadPage` 成功写缓存；删除图谱时同时清快照和 last；孤儿补全后的 graph 仍以 Host 返回为准。
-- **文件链接**：卡片和详情里的 markdown `<a>` 由 `followLink` 接管。`http(s)`/`mailto`/`#` 等外链放行；文件链接转成 `dsh-resource://file/...` 后调 `ctx.sidebarRight.openResource(address, { params: { line } })`。相对路径用节点首个存活会话的 cwd 解析，绝对路径走 `absolute/` 形式，`#L12` 转行号参数。
 - **Host 并行**：`boot` 用 `Promise.all` 读各工作区 `pages.json`；`page` 用 `Promise.all` 同时读会话日志和标题，减少多会话图谱的串行等待。
+- **链接只作展示**：卡片和详情里的 markdown `<a>` 由 `blockLink` 拦截，不跳转、不触发卡片详情；右侧栏的文件预览入口在图谱面板里不可用。
 
 ## 5. 分叉时序
 
