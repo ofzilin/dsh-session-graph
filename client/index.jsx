@@ -26,58 +26,29 @@ const CACHE_PREFIX = 'dsh-session-graph:page:'
 const LAST_KEY = 'dsh-session-graph:last'
 const cacheKey = (target) => `${CACHE_PREFIX}${target.workspacePath}::${target.pageId}`
 
-function readPageCache(target) {
-  try {
-    const raw = sessionStorage.getItem(cacheKey(target))
-    if (raw === null) return null
-    const value = JSON.parse(raw)
-    return Array.isArray(value?.graph?.nodes) && Array.isArray(value.graph.edges) ? value.graph : null
-  } catch {
-    return null
-  }
+/** sessionStorage 读写都静默吞异常（配额满 / 被禁用），缓存只是提速。 */
+const storage = {
+  get: (key) => { try { return JSON.parse(sessionStorage.getItem(key)) } catch { return null } },
+  set: (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)) } catch { /* 写不进就退化 */ } },
+  remove: (key) => { try { sessionStorage.removeItem(key) } catch { /* 静默 */ } },
 }
 
-function writePageCache(target, graph) {
-  try {
-    sessionStorage.setItem(cacheKey(target), JSON.stringify({ savedAt: Date.now(), graph }))
-  } catch {
-    // 配额满或禁用了 sessionStorage：放弃缓存，不影响主流程。
-  }
+const readPageCache = (target) => {
+  const graph = storage.get(cacheKey(target))?.graph
+  return Array.isArray(graph?.nodes) && Array.isArray(graph.edges) ? graph : null
 }
-
-function clearPageCache(target) {
-  try {
-    sessionStorage.removeItem(cacheKey(target))
-  } catch {
-    // 同上。
-  }
-}
+const writePageCache = (target, graph) => storage.set(cacheKey(target), { savedAt: Date.now(), graph })
+const clearPageCache = (target) => storage.remove(cacheKey(target))
 
 /** 记住上次看的页；重开面板时先按它取缓存，不必等 boot 返回。 */
-function readLastTarget() {
-  try {
-    const value = JSON.parse(sessionStorage.getItem(LAST_KEY))
-    return typeof value?.workspacePath === 'string' && typeof value?.pageId === 'string' ? value : null
-  } catch {
-    return null
-  }
+const readLastTarget = () => {
+  const value = storage.get(LAST_KEY)
+  return typeof value?.workspacePath === 'string' && typeof value?.pageId === 'string' ? value : null
 }
-
-function writeLastTarget(target) {
-  try {
-    sessionStorage.setItem(LAST_KEY, JSON.stringify(target))
-  } catch {
-    // 同缓存：写不进就退化成普通加载。
-  }
-}
-
-function clearLastTarget(target) {
-  try {
-    const last = readLastTarget()
-    if (last?.workspacePath === target.workspacePath && last?.pageId === target.pageId) sessionStorage.removeItem(LAST_KEY)
-  } catch {
-    // 同上。
-  }
+const writeLastTarget = (target) => storage.set(LAST_KEY, target)
+const clearLastTarget = (target) => {
+  const last = readLastTarget()
+  if (last?.workspacePath === target.workspacePath && last?.pageId === target.pageId) storage.remove(LAST_KEY)
 }
 
 /** 首帧预载：上次的页 + 它的图谱缓存。没有缓存就返回空，不阻塞正常启动。 */
@@ -97,18 +68,14 @@ async function call(method, payload = {}) {
   return body.value
 }
 
-/** 取宿主服务；插件可能跑在没有该服务的部署里。 */
-function service(ctx, name) {
-  try {
-    return ctx.get(name)
-  } catch {
-    return undefined
-  }
-}
-
 /** 打开原生会话：成功返回 null，失败返回给用户看的原因。openSession 自己会切回对话面板。 */
 function openSession(ctx, sessionId) {
-  const nav = service(ctx, 'uiWorkspace')
+  let nav
+  try {
+    nav = ctx.get('uiWorkspace') // 插件可能跑在没有该服务的部署里。
+  } catch {
+    // 缺少服务时按「找不到」处理。
+  }
   if (typeof nav?.openSession !== 'function') return '找不到 uiWorkspace 服务，无法打开会话'
   try {
     nav.openSession(sessionId)
@@ -194,14 +161,16 @@ const ICON = {
   close: <g><path d="M6 6l12 12" /><path d="M18 6 6 18" /></g>,
 }
 
+const cx = (...names) => names.filter(Boolean).join(' ')
+
 /** 普通按钮；primary / danger 只换配色。 */
-const Btn = ({ primary = false, danger = false, ...rest }) => (
-  <button type="button" className={`vlg-btn${primary ? ' vlg-btn--primary' : ''}${danger ? ' vlg-btn--danger' : ''}`} {...rest} />
+const Btn = ({ primary = false, danger = false, className = '', ...rest }) => (
+  <button type="button" className={cx('vlg-btn', primary && 'vlg-btn--primary', danger && 'vlg-btn--danger', className)} {...rest} />
 )
 
 /** 图标按钮：title + aria-label 提供提示；className 让卡片首行的小号图标复用同一套交互。 */
 const IconButton = ({ label, icon, onClick, disabled = false, primary = false, className = '', title = label, ...rest }) => (
-  <button type="button" className={`vlg-iconbtn${primary ? ' vlg-iconbtn--primary' : ''}${className === '' ? '' : ` ${className}`}`} title={title} aria-label={label} disabled={disabled} onClick={onClick} {...rest}>
+  <button type="button" className={cx('vlg-iconbtn', primary && 'vlg-iconbtn--primary', className)} title={title} aria-label={label} disabled={disabled} onClick={onClick} {...rest}>
     <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
   </button>
 )
@@ -221,20 +190,27 @@ function Marked({ text, query }) {
   return parts
 }
 
+/** markdown → 安全 HTML 并高亮命中词；失败退回纯文本。 */
+function Md({ value, query, fallback = '', style, className = 'vlg-md', bare = false }) {
+  const html = value === '' ? null : highlightHtml(renderMarkdown(value), query)
+  if (html !== null) return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
+  const text = <Marked text={value !== '' ? value : fallback} query={query} />
+  return bare ? text : <div className={className} style={style}>{text}</div>
+}
+
 /** 一张 Q/A 卡片：首行轮次 + 右侧图标操作，正文上下用分隔线分开，回答按 markdown 渲染。 */
 function TurnNode({ data }) {
   const { node, query = '', dim, hit, hitIndex, hitTotal, open, onOpen, onFork, onOpenDetail, onCloseDetail } = data
   const owner = node.liveSessionIds[0]
-  const cls = `vlg-node${node.orphan ? ' vlg-node--orphan' : ''}${dim ? ' vlg-node--dim' : ''}${hit ? ' vlg-node--hit' : ''}`
+  const cardClass = cx('vlg-node', node.orphan && 'vlg-node--orphan', dim && 'vlg-node--dim', hit && 'vlg-node--hit')
   // 卡片里的控件不该冒泡到卡片（点卡片 = 开详情），也不该触发画布拖拽。
   const press = (run) => (event) => {
     event.stopPropagation()
     run()
   }
-  const stopDrag = (event) => event.stopPropagation()
-  const answerHtml = node.a === '' ? null : highlightHtml(renderMarkdown(node.a), query)
+  const act = { className: 'vlg-node__act nodrag nopan', onPointerDown: (event) => event.stopPropagation() }
   return (
-    <div className={cls} style={node.bg === undefined ? undefined : { background: node.bg }} onClick={(event) => onOpenDetail(node, event)}>
+    <div className={cardClass} style={node.bg === undefined ? undefined : { background: node.bg }} onClick={(event) => onOpenDetail(node, event)}>
       <Handle id="t" type="target" position={Position.Top} className="vlg-handle" />
       <Handle id="b" type="source" position={Position.Bottom} className="vlg-handle" />
       <div className="vlg-node__head">
@@ -242,25 +218,9 @@ function TurnNode({ data }) {
         {node.orphan ? <span className="vlg-chip vlg-chip--warn">孤儿</span> : null}
         {hit && hitTotal > 1 ? <span className="vlg-node__hit">{`${hitIndex}/${hitTotal}`}</span> : null}
         <span className="vlg-spacer" />
-        <IconButton
-          label="跳转"
-          title={owner === undefined ? '这个会话已不存在（孤儿节点）' : '在会话里跳到这一轮'}
-          icon={ICON.jump}
-          className="vlg-node__act nodrag nopan"
-          disabled={owner === undefined}
-          onPointerDown={stopDrag}
-          onClick={press(() => onOpen(node))}
-        />
-        <IconButton
-          label="分叉"
-          title={node.endSeq === null ? '这一轮还没结束，不能分叉' : '从这一轮的回答处分叉'}
-          icon={ICON.fork}
-          className="vlg-node__act nodrag nopan"
-          disabled={node.endSeq === null || owner === undefined}
-          onPointerDown={stopDrag}
-          onClick={press(() => onFork(node))}
-        />
-        {open ? <IconButton label="关闭（Esc）" icon={ICON.close} className="vlg-node__act nodrag nopan" onPointerDown={stopDrag} onClick={press(onCloseDetail)} /> : null}
+        <IconButton label="跳转" title={owner === undefined ? '这个会话已不存在（孤儿节点）' : '在会话里跳到这一轮'} icon={ICON.jump} disabled={owner === undefined} {...act} onClick={press(() => onOpen(node))} />
+        <IconButton label="分叉" title={node.endSeq === null ? '这一轮还没结束，不能分叉' : '从这一轮的回答处分叉'} icon={ICON.fork} disabled={node.endSeq === null || owner === undefined} {...act} onClick={press(() => onFork(node))} />
+        {open ? <IconButton label="关闭（Esc）" icon={ICON.close} {...act} onClick={press(onCloseDetail)} /> : null}
       </div>
       {/* 提问与回答各占一块：提问按内容定高（最多两行），回答只拿剩余空间，互不挤压。 */}
       <div className="vlg-node__body">
@@ -268,9 +228,7 @@ function TurnNode({ data }) {
         <hr className="vlg-node__sep" />
         {node.a !== '' ? (
           <div className="vlg-node__a" onClick={blockLink}>
-            {answerHtml !== null
-              ? <div className="vlg-md vlg-md--card" dangerouslySetInnerHTML={{ __html: answerHtml }} />
-              : <Marked text={node.a} query={query} />}
+            <Md value={node.a} query={query} bare />
           </div>
         ) : <div className="vlg-node__a vlg-node__a--pending">（还没有回答）</div>}
       </div>
@@ -290,12 +248,6 @@ const SidebarIcon = ({ size = 18 }) => (
 
 /** 点卡片打开的详情：居中模态，头部左边轮次信息、右边图标操作，主体按 markdown 渲染。 */
 function DetailModal({ node, query, onOpen, onFork, onClose }) {
-  const body = (value, fallback, style) => {
-    const html = highlightHtml(renderMarkdown(value), query)
-    return value !== '' && html !== null
-      ? <div className="vlg-md" dangerouslySetInnerHTML={{ __html: html }} />
-      : <div className="vlg-md" style={style}><Marked text={value !== '' ? value : fallback} query={query} /></div>
-  }
   return (
     <div className="vlg-modal" onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <div className="vlg-detail">
@@ -306,9 +258,9 @@ function DetailModal({ node, query, onOpen, onFork, onClose }) {
           <IconButton label="关闭（Esc）" icon={ICON.close} onClick={onClose} />
         </div>
         <div className="vlg-detail__body" onClick={blockLink}>
-          {body(node.q, '（没有提问文本）', { whiteSpace: 'pre-wrap' })}
+          <Md value={node.q} query={query} fallback="（没有提问文本）" style={{ whiteSpace: 'pre-wrap' }} />
           <hr className="vlg-detail__sep" />
-          {body(node.a, '（还没有回答）', { whiteSpace: 'pre-wrap', color: '#333333' })}
+          <Md value={node.a} query={query} fallback="（还没有回答）" style={{ whiteSpace: 'pre-wrap', color: '#333333' }} />
         </div>
       </div>
     </div>
@@ -380,6 +332,25 @@ export function App({ ctx }) {
     setSessionFilter((current) => (current === null || live.has(current) ? current : null))
   }, [])
 
+  /** 切到某一页：先用缓存出图，再等 Host 的新数据；keepGraph 时没缓存也保留旧图。 */
+  const show = useCallback(
+    async (target, keepGraph = false) => {
+      setLoading(true)
+      setError(null)
+      const cached = readPageCache(target)
+      if (cached !== null || !keepGraph) setGraph(cached)
+      setSelection(target)
+      try {
+        await loadPage(target)
+      } catch (cause) {
+        setError(reason(cause))
+      } finally {
+        setLoading(false)
+      }
+    },
+    [loadPage],
+  )
+
   const refresh = useCallback(async () => {
     setLoading(true)
     setError(null)
@@ -393,22 +364,14 @@ export function App({ ctx }) {
         return
       }
       const target = { workspacePath: next.workspacePath, pageId: next.id }
-      // 先用上一次的缓存把画布画出来，再等 Host 的新数据；换页且没缓存时清空旧图。
-      const cached = readPageCache(target)
       const samePage = selection?.pageId === target.pageId && selection?.workspacePath === target.workspacePath
-      if (cached !== null) {
-        setGraph(cached)
-        setSelection(target)
-      } else if (!samePage) {
-        setGraph(null)
-      }
-      await loadPage(target)
+      await show(target, samePage)
     } catch (cause) {
       setError(reason(cause))
     } finally {
       setLoading(false)
     }
-  }, [loadBoot, loadPage, selection])
+  }, [loadBoot, selection, show])
 
   // 样式由 register 注入；挂载时只加载一次数据，之后用「刷新」。
   useEffect(() => {
@@ -426,20 +389,9 @@ export function App({ ctx }) {
         return
       }
       const [workspacePath, pageId] = value.split('::')
-      const target = { workspacePath, pageId }
-      setLoading(true)
-      setError(null)
-      setGraph(readPageCache(target))
-      setSelection(target)
-      try {
-        await loadPage(target)
-      } catch (cause) {
-        setError(reason(cause))
-      } finally {
-        setLoading(false)
-      }
+      await show({ workspacePath, pageId })
     },
-    [loadPage],
+    [show],
   )
 
   const onCreate = useCallback(async () => {
@@ -507,26 +459,18 @@ export function App({ ctx }) {
     [ctx, loadPage, run, selection],
   )
 
-  // 命中集合：只搜「范围内的会话」，范围之外不参与匹配。
-  const hitIds = useMemo(() => {
+  // 命中集合：只搜「范围内的会话」，范围之外不参与匹配；其余节点淡出。
+  const { hitIds, hitOrder, dimIds } = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (needle === '') return []
     const nodes = graph?.nodes ?? []
     const scoped = sessionFilter === null ? nodes : nodes.filter((node) => node.sessionIds.includes(sessionFilter))
-    return scoped.filter((node) => `${node.q} ${node.a}`.toLowerCase().includes(needle)).map((node) => node.id)
+    const hits = needle === '' ? [] : scoped.filter((node) => `${node.q} ${node.a}`.toLowerCase().includes(needle)).map((node) => node.id)
+    const order = new Map(hits.map((id, index) => [id, index]))
+    const dim = new Set(nodes.filter((node) =>
+      (sessionFilter !== null && !node.sessionIds.includes(sessionFilter)) || (needle !== '' && !order.has(node.id)),
+    ).map((node) => node.id))
+    return { hitIds: hits, hitOrder: order, dimIds: dim }
   }, [graph, query, sessionFilter])
-
-  const hitOrder = useMemo(() => new Map(hitIds.map((id, index) => [id, index])), [hitIds])
-
-  // 淡出集合：会话过滤之外，或搜索未命中的节点。
-  const dimIds = useMemo(() => {
-    const set = new Set()
-    for (const node of graph?.nodes ?? []) {
-      if (sessionFilter !== null && !node.sessionIds.includes(sessionFilter)) set.add(node.id)
-      else if (query.trim() !== '' && !hitOrder.has(node.id)) set.add(node.id)
-    }
-    return set
-  }, [graph, query, sessionFilter, hitOrder])
 
   const liveSessions = useMemo(() => (graph?.sessions ?? []).filter((entry) => entry.missing !== true), [graph])
 

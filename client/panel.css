@@ -78,4 +78,3 @@
 .vlg-md a { color: #1a56c4; }
 .vlg-pop { position: absolute; top: 52px; right: 14px; z-index: 20; display: flex; flex-direction: column; gap: 8px; width: 280px; padding: 12px; color: #111; background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .12); }
 .vlg-pop label { font-size: 11px; color: #777; }
-.vlg-flow .react-flow__attribution { display: none; }

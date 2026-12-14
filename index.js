@@ -47,18 +47,8 @@ function describeError(error) {
 /** 原始错误（含 AggregateError 的内层与堆栈）落到 ~/.dsh，便于排查宿主侧问题。 */
 async function dumpError(error) {
   try {
-    const nested = (Array.isArray(error?.errors) ? error.errors : []).map((inner) => ({
-      name: inner?.name,
-      code: inner?.code,
-      message: inner?.message,
-      stack: inner?.stack,
-    }))
     let json = null
-    try {
-      json = JSON.stringify(error)
-    } catch {
-      json = null
-    }
+    try { json = JSON.stringify(error) } catch { /* 循环引用等，放弃这一项 */ }
     const payload = {
       time: new Date().toISOString(),
       name: error?.name,
@@ -66,7 +56,12 @@ async function dumpError(error) {
       message: error?.message,
       stack: error?.stack,
       cause: error?.cause === undefined ? undefined : String(error.cause?.stack ?? error.cause),
-      nested,
+      nested: (Array.isArray(error?.errors) ? error.errors : []).map((inner) => ({
+        name: inner?.name,
+        code: inner?.code,
+        message: inner?.message,
+        stack: inner?.stack,
+      })),
       json,
     }
     const dir = join(homedir(), '.dsh')
@@ -152,20 +147,18 @@ export function apply(ctx) {
   const methods = {
     /** 启动数据：所有工作区 + 所有图谱。 */
     async boot() {
-      const workspaces = []
-      const pages = []
       // 各工作区的 pages.json 互不依赖，并行读；Promise.all 保持原有顺序。
       const scanned = await Promise.all(ctx.workspaceRegistry.list().map(async (workspace) => ({
         workspace,
         doc: await readPages(workspace.path),
       })))
-      for (const { workspace, doc } of scanned) {
-        workspaces.push({ id: workspace.id, path: workspace.path, title: workspace.title })
-        for (const page of doc.pages) {
-          pages.push({ ...summarize(page), workspacePath: workspace.path, workspaceTitle: workspace.title })
-        }
+      return {
+        version: VERSION,
+        workspaces: scanned.map(({ workspace }) => ({ id: workspace.id, path: workspace.path, title: workspace.title })),
+        pages: scanned.flatMap(({ workspace, doc }) => doc.pages.map((page) => ({
+          ...summarize(page), workspacePath: workspace.path, workspaceTitle: workspace.title,
+        }))),
       }
-      return { version: VERSION, workspaces, pages }
     },
 
     /** 单页图谱：读会话、构图、补孤儿、写缓存。 */
@@ -243,9 +236,9 @@ export function apply(ctx) {
         doc.pages = doc.pages.filter((candidate) => candidate.id !== page.id)
         return { pageId: page.id }
       })
-      const workspace = resolveWorkspace(ctx, payload?.workspacePath)
-      await removeCache(workspace.path, result.pageId)
-      return { pageId: result.pageId, workspacePath: workspace.path }
+      const workspacePath = result.page.workspacePath
+      await removeCache(workspacePath, result.pageId)
+      return { pageId: result.pageId, workspacePath }
     },
 
     /** 清理图谱里「会话日志已经不在了」的条目；只删登记，不动会话数据。 */
@@ -300,7 +293,7 @@ export function apply(ctx) {
             const message = describeError(error)
             await dumpError(error)
             if (error?.code === 'payload-too-large') return fail(res, 413, 'payload-too-large', message)
-            if (error instanceof ApiError) return fail(res, error.code === 'not-found' ? 404 : 400, error.code, message)
+            if (error instanceof ApiError) return fail(res, 400, error.code, message)
             if (error instanceof SyntaxError) return fail(res, 400, 'bad-json', message)
             return fail(res, 500, 'internal', message)
           }
