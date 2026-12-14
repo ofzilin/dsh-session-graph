@@ -1,10 +1,11 @@
 /**
  * 交互冒烟测试：在 jsdom 里真正渲染 App，覆盖
- *   1. 点「跳转」→ uiWorkspace.openSession 被调用（归属会话 = 第一个）
- *   2. 搜索 → 命中卡加 --hit、其余 --dim、命中词包成 .vlg-mark
- *   3. 点命中卡 → 出现居中的 .vlg-detail，头部图标按钮齐全，主体走 markdown
- *   4. 点「关闭」→ 详情消失
- *   5. Esc → 先关详情、再按一次清空搜索
+ *   1. 点卡片首行的「跳转」图标 → uiWorkspace.openSession 被调用（归属会话 = 第一个）
+ *   2. 卡片首行 = 轮次 + 图标操作，无「N 个会话」/会话 chip，问答之间分隔线，回答走 markdown
+ *   3. 搜索 → 命中卡加 --hit、其余 --dim、命中词包成 .vlg-mark
+ *   4. 点命中卡 → 出现居中的 .vlg-detail，头部图标按钮齐全，主体走 markdown
+ *   5. 点「关闭」→ 详情消失
+ *   6. Esc → 先关详情、再按一次清空搜索
  */
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -58,7 +59,7 @@ const NODES = [
     sessionIds: ['s1'], liveSessionIds: ['s1'], orphan: false, endSeq: 10,
   },
   {
-    id: 't2', turn: 2, x: 40, y: 240, q: 'Q2 换个问题', a: 'A2 这是被命中的回答',
+    id: 't2', turn: 2, x: 40, y: 240, q: 'Q2 换个问题', a: 'A2 这是**被命中的**回答\n\n- 要点一\n- 要点二',
     sessionIds: ['s1'], liveSessionIds: ['s1'], orphan: false, endSeq: 30,
   },
   {
@@ -142,8 +143,8 @@ const hitted = () => cards().filter((card) => card.classList.contains('vlg-node-
 const buttons = [...document.querySelectorAll('button')]
 console.log('BUTTONS', JSON.stringify(buttons.map((b) => b.textContent)))
 
-const open = buttons.find((b) => b.textContent === '跳转')
-if (open === undefined) throw new Error('没有渲染出「跳转」按钮')
+const open = document.querySelector('.vlg-node__head button[aria-label="跳转"]')
+if (open === null) throw new Error('没有渲染出卡片首行的「跳转」图标按钮')
 
 await act(async () => {
   open.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
@@ -154,7 +155,30 @@ console.log('OPENED', JSON.stringify(opened), 'SELECTED', JSON.stringify(selecte
 if (opened.length === 0) throw new Error('点击「跳转」没有触发 openSession')
 if (opened[0] !== 's1') throw new Error(`「跳转」应打开归属会话 s1，实际 ${opened[0]}`)
 
-/* ------------------------------ 2. 搜索 ------------------------------ */
+/* ------------------- 2. 卡片结构：首行图标 / 分割线 / markdown ------------------- */
+
+const firstCard = document.querySelector('.vlg-node')
+if (firstCard === null) throw new Error('没有渲染出卡片')
+const head = firstCard.querySelector('.vlg-node__head')
+if (head === null || !head.textContent.includes('第 1 轮')) throw new Error('卡片首行没有轮次信息')
+if (head.querySelector('button[aria-label="分叉"]') === null) throw new Error('卡片首行没有「分叉」图标按钮')
+if (head.textContent.includes('跳转') || head.textContent.includes('分叉')) throw new Error('跳转/分叉仍是文字按钮，没有改成图标')
+if (firstCard.querySelector('.vlg-node__sep') === null) throw new Error('提问和回答之间没有分隔线')
+if (firstCard.querySelector('.vlg-node__a .vlg-md') === null) throw new Error('卡片回答没有按 markdown 渲染')
+const body = firstCard.querySelector('.vlg-node__body')
+if (body === null) throw new Error('卡片没有独立的问答区域（.vlg-node__body）')
+const bodyKids = [...body.children].map((el) => el.className)
+if (!bodyKids.includes('vlg-node__q') || !bodyKids.includes('vlg-node__sep') || !bodyKids.includes('vlg-node__a')) {
+  throw new Error(`提问/分割线/回答应是问答区域的直接子元素，实际 ${JSON.stringify(bodyKids)}`)
+}
+if (body.querySelector('.vlg-node__head') !== null) throw new Error('首行不应在问答区域内，否则会参与问答伸缩')
+for (const card of document.querySelectorAll('.vlg-node')) {
+  if (card.textContent.includes('个会话')) throw new Error('卡片上仍有「N 个会话」label')
+  if (card.querySelector('.vlg-chip--session') !== null) throw new Error('卡片上仍有「分支 N」跳转 chip')
+  if (card.querySelector('.vlg-node__foot') !== null) throw new Error('卡片底栏还在，没有把空间让给问答')
+}
+
+/* ------------------------------ 3. 搜索 ------------------------------ */
 
 if (cards().length !== 3) throw new Error(`应渲染 3 张卡片，实际 ${cards().length}`)
 if (dimmed().length !== 0 || hitted().length !== 0) throw new Error('初始状态不应有命中/淡出')
@@ -175,7 +199,7 @@ if (hitted().length !== 1) throw new Error(`应 1 张命中，实际 ${hitted().
 if (dimmed().length !== 2) throw new Error(`应 2 张淡出，实际 ${dimmed().length}`)
 if (marks.length === 0) throw new Error('命中词没有高亮')
 
-/* ------------------------ 3. 点卡片打开详情 ------------------------ */
+/* ------------------------ 4. 点卡片打开详情 ------------------------ */
 
 const hitCard = hitted()[0]
 await act(async () => {
@@ -208,7 +232,7 @@ await act(async () => {
 await settle()
 if (document.querySelector('.vlg-detail') !== null) throw new Error('点「关闭」之后详情没有消失')
 
-/* ------------------------------ 4. Esc ------------------------------ */
+/* ------------------------------ 5. Esc ------------------------------ */
 
 // 详情打开时，第一次 Esc 只关详情，搜索保留。
 await act(async () => {

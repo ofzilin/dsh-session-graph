@@ -121,9 +121,9 @@ const Btn = ({ primary = false, danger = false, ...rest }) => (
   <button type="button" className={`vlg-btn${primary ? ' vlg-btn--primary' : ''}${danger ? ' vlg-btn--danger' : ''}`} {...rest} />
 )
 
-/** 图标按钮：title + aria-label 提供提示。 */
-const IconButton = ({ label, icon, onClick, disabled = false, primary = false }) => (
-  <button type="button" className={`vlg-iconbtn${primary ? ' vlg-iconbtn--primary' : ''}`} title={label} aria-label={label} disabled={disabled} onClick={onClick}>
+/** 图标按钮：title + aria-label 提供提示；className 让卡片首行的小号图标复用同一套交互。 */
+const IconButton = ({ label, icon, onClick, disabled = false, primary = false, className = '', title = label, ...rest }) => (
+  <button type="button" className={`vlg-iconbtn${primary ? ' vlg-iconbtn--primary' : ''}${className === '' ? '' : ` ${className}`}`} title={title} aria-label={label} disabled={disabled} onClick={onClick} {...rest}>
     <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
   </button>
 )
@@ -143,9 +143,9 @@ function Marked({ text, query }) {
   return parts
 }
 
-/** 一张 Q/A 卡片：共享前缀合并后的节点，带「主/分支」入口与分叉按钮。 */
+/** 一张 Q/A 卡片：首行轮次 + 右侧图标操作，正文上下用分隔线分开，回答按 markdown 渲染。 */
 function TurnNode({ data }) {
-  const { node, labels, query = '', dim, hit, hitIndex, hitTotal, open, onOpen, onOpenSession, onFork, onOpenDetail, onCloseDetail } = data
+  const { node, query = '', dim, hit, hitIndex, hitTotal, open, onOpen, onFork, onOpenDetail, onCloseDetail } = data
   const owner = node.liveSessionIds[0]
   const cls = `vlg-node${node.orphan ? ' vlg-node--orphan' : ''}${dim ? ' vlg-node--dim' : ''}${hit ? ' vlg-node--hit' : ''}`
   // 卡片里的控件不该冒泡到卡片（点卡片 = 开详情），也不该触发画布拖拽。
@@ -153,38 +153,49 @@ function TurnNode({ data }) {
     event.stopPropagation()
     run()
   }
-  const action = (label, title, disabled, run) => (
-    <button key={label} type="button" className="vlg-btn nodrag nopan" title={title} disabled={disabled} onPointerDown={(event) => event.stopPropagation()} onClick={press(run)}>{label}</button>
-  )
+  const stopDrag = (event) => event.stopPropagation()
+  const answerHtml = node.a === '' ? null : highlightHtml(renderMarkdown(node.a), query)
   return (
     <div className={cls} style={node.bg === undefined ? undefined : { background: node.bg }} onClick={(event) => onOpenDetail(node, event)}>
       <Handle id="t" type="target" position={Position.Top} className="vlg-handle" />
       <Handle id="b" type="source" position={Position.Bottom} className="vlg-handle" />
-      {/* 详情打开时右上角让位给「关闭」，否则显示命中计数。 */}
-      {open ? (
-        <button type="button" className="vlg-btn vlg-node__close nodrag nopan" title="关闭详情" onPointerDown={(event) => event.stopPropagation()} onClick={press(onCloseDetail)}>关闭</button>
-      ) : hit && hitTotal > 1 ? (
-        <span className="vlg-node__hit">{`${hitIndex}/${hitTotal}`}</span>
-      ) : null}
-      <div className="vlg-node__turn">第 {node.turn} 轮</div>
-      <div className="vlg-node__q">{node.q !== '' ? <Marked text={node.q} query={query} /> : '（没有提问文本）'}</div>
-      {node.a !== '' ? <div className="vlg-node__a"><Marked text={node.a} query={query} /></div> : <div className="vlg-node__a vlg-node__a--pending">（还没有回答）</div>}
-      <div className="vlg-node__foot">
-        {node.sessionIds.length > 1 ? <span className="vlg-chip">{`${node.sessionIds.length} 个会话`}</span> : null}
+      <div className="vlg-node__head">
+        <span className="vlg-node__turn">第 {node.turn} 轮</span>
         {node.orphan ? <span className="vlg-chip vlg-chip--warn">孤儿</span> : null}
+        {hit && hitTotal > 1 ? <span className="vlg-node__hit">{`${hitIndex}/${hitTotal}`}</span> : null}
         <span className="vlg-spacer" />
-        {action('跳转', owner === undefined ? '这个会话已不存在（孤儿节点）' : '在会话里跳到这一轮', owner === undefined, () => onOpen(node))}
-        {action('分叉', node.endSeq === null ? '这一轮还没结束，不能分叉' : '从这一轮的回答处分叉', node.endSeq === null || owner === undefined, () => onFork(node))}
+        <IconButton
+          label="跳转"
+          title={owner === undefined ? '这个会话已不存在（孤儿节点）' : '在会话里跳到这一轮'}
+          icon={ICON.jump}
+          className="vlg-node__act nodrag nopan"
+          disabled={owner === undefined}
+          onPointerDown={stopDrag}
+          onClick={press(() => onOpen(node))}
+        />
+        <IconButton
+          label="分叉"
+          title={node.endSeq === null ? '这一轮还没结束，不能分叉' : '从这一轮的回答处分叉'}
+          icon={ICON.fork}
+          className="vlg-node__act nodrag nopan"
+          disabled={node.endSeq === null || owner === undefined}
+          onPointerDown={stopDrag}
+          onClick={press(() => onFork(node))}
+        />
+        {open ? <IconButton label="关闭（Esc）" icon={ICON.close} className="vlg-node__act nodrag nopan" onPointerDown={stopDrag} onClick={press(onCloseDetail)} /> : null}
       </div>
-      {node.liveSessionIds.length > 1 ? (
-        <div className="vlg-node__sessions">
-          {node.liveSessionIds.map((sessionId) => (
-            <button key={sessionId} type="button" className="vlg-chip vlg-chip--session nodrag nopan" title={labels?.get(sessionId)?.full ?? sessionId} onPointerDown={(event) => event.stopPropagation()} onClick={press(() => onOpenSession(node, sessionId))}>
-              {labels?.get(sessionId)?.short ?? '分支'}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {/* 提问与回答各占一块：提问按内容定高（最多两行），回答只拿剩余空间，互不挤压。 */}
+      <div className="vlg-node__body">
+        <div className="vlg-node__q">{node.q !== '' ? <Marked text={node.q} query={query} /> : '（没有提问文本）'}</div>
+        <hr className="vlg-node__sep" />
+        {node.a !== '' ? (
+          <div className="vlg-node__a">
+            {answerHtml !== null
+              ? <div className="vlg-md vlg-md--card" dangerouslySetInnerHTML={{ __html: answerHtml }} />
+              : <Marked text={node.a} query={query} />}
+          </div>
+        ) : <div className="vlg-node__a vlg-node__a--pending">（还没有回答）</div>}
+      </div>
     </div>
   )
 }
@@ -276,6 +287,15 @@ export function App({ ctx }) {
     const data = await call('page', { workspacePath: target.workspacePath, pageId: target.pageId })
     setGraph(data.graph)
     setSelection(target)
+    // 换页时详情和命中序号都属于旧图；过滤条件只有在新图里还读得到时才保留。
+    setDetail(null)
+    setHitIndex(0)
+    const live = new Set(
+      (data.graph?.sessions ?? [])
+        .filter((session) => !session.missing && !session.archived)
+        .map((session) => session.sessionId),
+    )
+    setSessionFilter((current) => (current === null || live.has(current) ? current : null))
   }, [])
 
   const refresh = useCallback(async () => {
@@ -464,9 +484,7 @@ export function App({ ctx }) {
         style: { pointerEvents: 'all' }, // 不可选不可拖时 React Flow 会写死 pointer-events:none，改回来
         data: {
           node,
-          labels: sessionLabels,
           onOpen: openNode,
-          onOpenSession: openNode,
           onFork,
           onOpenDetail: (target) => setDetail({ node: target }),
           onCloseDetail: () => setDetail(null),
@@ -478,7 +496,7 @@ export function App({ ctx }) {
           dim: dimIds.has(node.id),
         },
       })),
-    [detail, graph, hitIds, hitOrder, dimIds, onFork, openNode, query, sessionLabels],
+    [detail, graph, hitIds, hitOrder, dimIds, onFork, openNode, query],
   )
 
   const flowEdges = useMemo(
